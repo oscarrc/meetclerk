@@ -20,7 +20,7 @@ function Waveforms({ feed, paused }) {
       .join(' ')
   }
   return (
-    <div className="signals">
+    <div className="signals" title="Blue: microphone · Purple: system audio">
       <svg
         viewBox="0 0 540 80"
         preserveAspectRatio="none"
@@ -30,10 +30,6 @@ function Waveforms({ feed, paused }) {
         <path className="system" d={bars(1)} />
         <path className="mic" d={bars(0)} />
       </svg>
-      <div className="line legend">
-        <span className="mic">Microphone</span>
-        <span className="system">System audio</span>
-      </div>
     </div>
   )
 }
@@ -156,27 +152,33 @@ export function useRecorder({ data, now, run, fail, onFinish }) {
   const controls = (
     <>
       {active && (
-        <div className="recorder">
+        <div
+          className="recorder"
+          role="group"
+          aria-label={active.paused ? 'Paused' : 'Recording'}
+          title={active.title}
+        >
           <div className="line">
-            <i className="dot" />
-            <strong className="grow">
-              {active.paused ? 'Paused' : 'Recording'} · {active.title}
-            </strong>
-            <time>
-              {duration((active.elapsed + (active.paused ? 0 : Math.max(0, now - active.since))) / 1000)}
-            </time>
             <B only icon={compact ? Maximize2 : Minimize2} onClick={() => resize(!compact)}>
               {compact ? 'Expand' : 'Compact recorder'}
             </B>
             <B only icon={active.paused ? Play : Pause} disabled={pending} onClick={pause}>
               {active.paused ? 'Resume' : 'Pause'}
             </B>
-            <B primary icon={Square} disabled={pending} onClick={() => finish()}>
+            <B only className="stop" icon={Square} disabled={pending} onClick={() => finish()}>
               Stop
             </B>
           </div>
           <Waveforms feed={feed} paused={active.paused} />
-          {warning && <small role="alert">{warning}</small>}
+          <time>
+            <i className={active.paused ? 'dot paused' : 'dot'} />
+            {duration((active.elapsed + (active.paused ? 0 : Math.max(0, now - active.since))) / 1000)}
+          </time>
+        </div>
+      )}
+      {active && warning && (
+        <div role="alert" className="source-warning">
+          {warning}
         </div>
       )}
       {active && showNotice && (
