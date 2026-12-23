@@ -1,0 +1,266 @@
+const {
+  app,
+  BrowserWindow,
+  session,
+  desktopCapturer,
+  ipcMain,
+  dialog,
+  safeStorage,
+  shell,
+  Notification,
+  globalShortcut,
+  clipboard,
+} = require('electron')
+const { join } = require('node:path')
+const fs = require('node:fs')
+const { openLibrary } = require('./library.cjs')
+const { createAI } = require('./ai.cjs')
+const { createCalendar } = require('./calendar.cjs')
+const { installCapture } = require('./capture.cjs')
+const dir = app.getPath('userData')
+if (process.argv.includes('--mcp'))
+  require('./mcp.cjs')
+    .startMCP(dir)
+    .catch((e) => {
+      console.error(e.message)
+      app.exit(1)
+    })
+else if (!app.requestSingleInstanceLock()) app.quit()
+else app.whenReady().then(start)
+
+function start() {
+  const win = new BrowserWindow({
+    width: 1150,
+    height: 790,
+    minWidth: 820,
+    minHeight: 610,
+    autoHideMenuBar: true,
+    webPreferences: { preload: join(__dirname, 'preload.cjs'), backgroundThrottling: false },
+  })
+  win.removeMenu()
+  const send = (message) => {
+    if (!win.isDestroyed()) win.webContents.send('update', message)
+  }
+  const tray = require('./tray.cjs').installTray(win, send)
+  const lib = openLibrary(dir),
+    ai = createAI(dir, () => send()),
+    cal = createCalendar(dir, safeStorage, shell)
+  const files = require('./drafts.cjs').recordings(dir, lib)
+  const { draft, audio, file } = files
+  let active,
+    compact = false,
+    bounds
+  function resize(small) {
+    if (small === compact) return
+    compact = small
+    if (small) bounds = win.getBounds()
+    win.setMinimumSize(...(small ? [470, 130] : [820, 610]))
+    if (small) win.setSize(520, 150)
+    else win.setBounds(bounds)
+    win.setAlwaysOnTop(small)
+  }
+  const stop = installCapture({
+    ipcMain,
+    session: session.defaultSession,
+    desktopCapturer,
+    getPath: () => active && draft(active.id),
+  })
+  files.restore()
+  async function processMeeting(id) {
+    const m = lib.get(id)
+    if (!m.audio || ['Recording', 'Processing'].includes(m.status)) return
+    const settings = lib.settings()
+    lib.update(id, { status: 'Processing', error: '' })
+    send()
+    try {
+      const result = await ai.process(file(id), settings)
+      if (m.pending) files.keepText(id, result)
+      else lib.update(id, { segments: result.segments, summary: result.summary, status: 'Ready' })
+    } catch (e) {
+      lib.update(id, { status: m.pending ? 'Unsaved' : 'Audio saved', error: e.message })
+    }
+    send()
+  }
+  async function pick(extensions) {
+    const r = await dialog.showOpenDialog(win, {
+      properties: ['openFile'],
+      filters: [{ name: 'Supported files', extensions }],
+    })
+    return r.filePaths[0]
+  }
+  const actions = {
+    async state(query = '') {
+      return {
+        meetings: lib.list(query),
+        recordedEvents: lib.recordedEvents(),
+        memory: Math.round(require('node:os').totalmem() / 2 ** 30),
+        settings: lib.settings(),
+        models: await ai.models(),
+        calendar: await cal.list(),
+        clients: lib.clients(),
+        activity: lib.activity(),
+        free: Math.floor((fs.statfsSync(dir).bavail * fs.statfsSync(dir).bsize) / 1e9),
+      }
+    },
+    configure(patch) {
+      lib.configure(patch)
+    },
+    begin(data) {
+      if (active) throw Error('Already recording')
+      active = lib.begin(data)
+      tray('Recording')
+      return active
+    },
+    tray,
+    quit() {
+      if (!active) app.quit()
+    },
+    finish() {
+      if (!active) return
+      stop()
+      const id = active.id
+      active = null
+      tray()
+      resize(false)
+      return files.finish(id)
+    },
+    resolveDraft(id, choice) {
+      const m = lib.get(id)
+      if (!m.pending || ['Recording', 'Processing'].includes(m.status))
+        throw Error('Recording unavailable')
+      if (choice === 'discard') {
+        files.discard(m.id)
+      } else if (choice === 'audio') {
+        files.keepAudio(id)
+        if (!m.test) void processMeeting(id)
+      } else if (choice === 'text') void processMeeting(id)
+    },
+    compact: resize,
+    edit(id, { title, notes, summary, private: privacy }) {
+      const m = lib.get(id)
+      lib.update(id, {
+        title: title?.trim() || m.title,
+        notes: notes ?? m.notes,
+        summary: summary ?? m.summary,
+        private: privacy ?? m.private,
+      })
+    },
+    retry(id) {
+      void processMeeting(id)
+    },
+    removeAudio(id) {
+      const m = lib.get(id)
+      if (m.pending || ['Processing', 'Recording'].includes(m.status)) throw Error('Audio is in use')
+      fs.rmSync(audio(m.id), { force: true })
+      lib.update(id, { audio: false, status: 'Notes only' })
+    },
+    play(id) {
+      const m = lib.get(id)
+      if (m.audio) return require('node:url').pathToFileURL(file(m.id)).href
+    },
+    async export(id, format) {
+      const m = lib.get(id),
+        md = format === 'md'
+      const out = await dialog.showSaveDialog(win, {
+        defaultPath: m.title.replace(/[^\p{L}\p{N} -]/gu, '_') + '.' + format,
+      })
+      if (!out.canceled)
+        fs.writeFileSync(
+          out.filePath,
+          (md ? '# ' + m.title + '\n\n' + m.summary + '\n\n' + m.notes + '\n\n## Transcript\n\n' : '') +
+            m.segments
+              .map(
+                (s) =>
+                  '[' +
+                  Math.floor(s.start / 60) +
+                  ':' +
+                  String(Math.floor(s.start % 60)).padStart(2, '0') +
+                  '] ' +
+                  s.text,
+              )
+              .join('\n'),
+          { mode: 0o600 },
+        )
+    },
+    async addSource(type, value) {
+      if (type === 'file') {
+        value = await pick(['ics'])
+        if (!value) return
+      }
+      await cal.add({ type, value })
+    },
+    removeSource: (id) => cal.remove(id),
+    refresh: () => cal.refresh(),
+    download: (id) => ai.download(id),
+    removeModel: (id) => ai.remove(id),
+    async importModel(id) {
+      const path = await pick(['bin', 'gguf'])
+      if (path) await ai.importModel(id, path)
+    },
+    grant(name, transcripts) {
+      const token = lib.grant(name, transcripts)
+      const command = process.env.APPIMAGE || process.execPath
+      clipboard.writeText(
+        JSON.stringify(
+          {
+            mcpServers: {
+              meetclerk: {
+                command,
+                args: [
+                  ...(app.isPackaged ? [] : [app.getAppPath()]),
+                  '--mcp',
+                  '--user-data-dir=' + dir,
+                  ...(process.platform === 'linux'
+                    ? ['--ozone-platform=headless', '--disable-gpu']
+                    : []),
+                ],
+                env: { MEETCLERK_TOKEN: token },
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      )
+    },
+    revoke: (id) => lib.revoke(id),
+    notify(body) {
+      if (Notification.isSupported()) {
+        const n = new Notification({ title: 'Meetclerk', body })
+        n.on('click', () => win.show())
+        n.show()
+      }
+    },
+  }
+  ipcMain.handle('meet', (_, name, ...args) => {
+    if (Object.hasOwn(actions, name)) return actions[name](...args)
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  win.webContents.on('before-input-event', (e, i) => {
+    if (active && (i.key === 'F5' || ((i.control || i.meta) && i.key.toLowerCase() === 'r')))
+      e.preventDefault()
+  })
+  win.webContents.on('render-process-gone', () => {
+    const interrupted = active
+    stop()
+    active = null
+    tray()
+    resize(false)
+    if (interrupted) files.finish(interrupted.id, true)
+    win.reload()
+  })
+  app.on('second-instance', () => win.show())
+  globalShortcut.register('CommandOrControl+Shift+R', () => {
+    win.show()
+    send('shortcut')
+  })
+  win.loadFile(join(__dirname, '../dist/index.html'))
+  const refresh = () =>
+    cal
+      .refresh()
+      .then(() => send())
+      .catch(console.error)
+  refresh()
+  setInterval(refresh, 900000)
+}
