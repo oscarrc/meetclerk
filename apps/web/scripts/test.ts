@@ -1,10 +1,10 @@
 import timing from '../src/chapters.json' with { type: 'json' }
-const { duration, marks } = timing
 import { chromium, firefox, type Page } from 'playwright'
 import { AxeBuilder } from '@axe-core/playwright'
 import { strict as assert } from 'node:assert'
 import { mkdirSync } from 'node:fs'
 
+const { duration, marks } = timing
 const url = process.env.QA_URL || 'http://127.0.0.1:4321'
 const proof = '../../.proof/site'
 mkdirSync(proof, { recursive: true })
@@ -92,6 +92,36 @@ for (const engine of [chromium, firefox]) {
         await page.locator('footer').scrollIntoViewIfNeeded()
         assert.equal(video.length, 0)
       }
+      const bar = page.locator('.recorder')
+      await bar.scrollIntoViewIfNeeded()
+      if (reduce) {
+        assert.equal(await bar.locator('video').getAttribute('src'), null)
+      } else {
+        await page.waitForFunction(
+          () => {
+            const clip = document.querySelector<HTMLVideoElement>('.recorder video')!
+            return !clip.hidden && clip.currentTime > 0.15 && !clip.paused
+          },
+          null,
+          { timeout: 5000 },
+        )
+        if (width === 1440) {
+          await bar.screenshot({ path: proof + '/' + name + '-bar-start.png' })
+          await page.waitForFunction(
+            () => document.querySelector<HTMLVideoElement>('.recorder video')!.currentTime > 2,
+          )
+          await bar.screenshot({ path: proof + '/' + name + '-bar-playing.png' })
+          await page.evaluate(() => scrollTo(0, 0))
+          await page.waitForFunction(
+            () => document.querySelector<HTMLVideoElement>('.recorder video')!.paused,
+          )
+          await bar.scrollIntoViewIfNeeded()
+          await page.waitForFunction(() => {
+            const clip = document.querySelector<HTMLVideoElement>('.recorder video')!
+            return !clip.paused && clip.currentTime < 1
+          })
+        }
+      }
       await page.locator('summary').first().press('Enter')
       assert.equal(await page.locator('details[open]').count(), 1)
       await page.locator('[data-watch]').first().click()
@@ -117,6 +147,12 @@ for (const engine of [chromium, firefox]) {
     await fallback.goto(url)
     await go(fallback, marks.search.focus / duration)
     await fallback.waitForSelector('.poster[src*="search-"]', { timeout: 5000 })
+    await fallback.locator('.recorder').scrollIntoViewIfNeeded()
+    await fallback.waitForFunction(
+      () => document.querySelector<HTMLVideoElement>('.recorder video')!.error !== null,
+    )
+    assert.equal(await fallback.locator('.recorder video').isVisible(), false)
+    assert.equal(await fallback.locator('.recorder img').isVisible(), true)
     console.log(engine.name(), 'media fallback passed')
   } finally {
     await browser.close()

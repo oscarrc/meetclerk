@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs'
 import Page from '../layouts/Page.astro'
 import Brand from '../components/Brand.astro'
+import Recorder from '../components/Recorder.astro'
 import Tour from '../components/Tour.astro'
 import { questions } from '../content'
 const file = '/downloads/Meetclerk-x64.AppImage'
@@ -63,14 +64,7 @@ const download = process.env.DOWNLOAD_URL || (existsSync('public' + file) ? file
           <br />
           <em>Your copy.</em>
         </h2>
-        <img
-          class="recorder"
-          src="/media/recorder.webp"
-          width="830"
-          height="90"
-          loading="lazy"
-          alt="The floating recorder with pause, stop, live waveforms and elapsed time"
-        />
+        <Recorder />
       </div>
       <div class="details">
         <h3>Record on your terms</h3>

@@ -1,0 +1,42 @@
+<div class="recorder">
+  <img
+    src="/media/recorder.webp"
+    width="830"
+    height="90"
+    loading="lazy"
+    alt="The floating recorder shows the microphone and system waveforms beside the elapsed time."
+  />
+  <video hidden muted playsinline preload="none" aria-hidden="true"></video>
+</div>
+
+<script>
+  const recorder = document.querySelector<HTMLVideoElement>('.recorder video')!
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  let visible = false
+  function update() {
+    if (!visible || reduce.matches) {
+      recorder.pause()
+      recorder.hidden = true
+      return
+    }
+    if (!recorder.src) recorder.src = '/media/recorder.mp4'
+    recorder.currentTime = 0
+    recorder.play().catch(() => {
+      recorder.hidden = true
+    })
+  }
+  recorder.addEventListener('playing', () => {
+    recorder.hidden = !visible || reduce.matches
+  })
+  recorder.addEventListener('error', () => {
+    recorder.hidden = true
+  })
+  reduce.addEventListener('change', update)
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.intersectionRatio >= 0.6
+      update()
+    },
+    { threshold: 0.6 },
+  ).observe(recorder.parentElement!)
+</script>
