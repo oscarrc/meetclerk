@@ -1,9 +1,7 @@
 packages:
   - 'apps/*'
-nodeLinker: hoisted
+  - 'packages/*'
 allowBuilds:
   '@astryxdesign/core': false
-  electron-winstaller: true
-  fsevents: true
 minimumReleaseAgeExclude:
   - 'lucide-react@1.96.0'

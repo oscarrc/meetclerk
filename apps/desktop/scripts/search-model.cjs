@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const { createHash } = require('node:crypto')
 const { join } = require('node:path')
-const { searchModels } = require('../desktop/search-models.cjs')
+const searchModels = require('../models.json').filter((m) => m.kind === 'embedder')
 const folder = join(__dirname, '../.model-cache')
 async function prepare(model) {
   const file = join(folder, model.file)

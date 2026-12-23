@@ -47,6 +47,5 @@ export PULSE_SINK=meetclerk_playback
 if (( $# )); then
   "$@"
 else
-  node --test test/capture.test.cjs
-  env -u ELECTRON_RUN_AS_NODE "$(node -p "require('electron')")" test/capture-worklet.cjs
+  cargo test -p meetclerk-audio --test pulse -- --ignored
 fi

@@ -1,0 +1,100 @@
+[
+  {
+    "id": "multilingual",
+    "name": "Multilingual",
+    "description": "MiniLM L12 · Spanish, English and more",
+    "kind": "embedder",
+    "builtIn": true,
+    "file": "multi.gguf",
+    "url": "https://huggingface.co/mykor/paraphrase-multilingual-MiniLM-L12-v2.gguf/resolve/a964c09982b6e28b13646d5f9860b8a04f4182c4/paraphrase-multilingual-MiniLM-L12-118M-v2-Q8_0.gguf",
+    "sha256": "1bcc1fd3f65d1269f8e733218d77ac5a479796fade0e87257606c2c4f2854662",
+    "threshold": 0.36
+  },
+  {
+    "id": "english",
+    "name": "English",
+    "description": "MiniLM L6 · English only, lower memory use",
+    "kind": "embedder",
+    "builtIn": true,
+    "file": "minilm.gguf",
+    "url": "https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/544f204f2eaa2d71361ffc74d6df7170285b286a/all-MiniLM-L6-v2-Q8_0.gguf",
+    "sha256": "263215c3cadd6e16740741a7624ab4cbb6c8e777688bd5331ecfbf5681c2f8ed",
+    "threshold": 0.29
+  },
+  {
+    "kind": "transcriber",
+    "license": "MIT",
+    "repository": "ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1",
+    "id": "tiny",
+    "name": "Whisper Tiny",
+    "file": "ggml-tiny.bin",
+    "bytes": 77691713,
+    "sha256": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+  },
+  {
+    "kind": "transcriber",
+    "license": "MIT",
+    "repository": "ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1",
+    "id": "base",
+    "name": "Whisper Base",
+    "file": "ggml-base.bin",
+    "bytes": 147951465,
+    "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+  },
+  {
+    "kind": "transcriber",
+    "license": "MIT",
+    "repository": "ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1",
+    "id": "small",
+    "name": "Whisper Small",
+    "file": "ggml-small.bin",
+    "bytes": 487601967,
+    "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
+  },
+  {
+    "id": "extractive",
+    "name": "Key excerpts",
+    "kind": "summarizer",
+    "builtIn": true
+  },
+  {
+    "id": "qwen",
+    "name": "Qwen3 0.6B",
+    "kind": "summarizer",
+    "license": "Apache-2.0",
+    "file": "Qwen3-0.6B-Q8_0.gguf",
+    "bytes": 639446688,
+    "repository": "Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a",
+    "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+  },
+  {
+    "id": "qwen-1.7",
+    "name": "Qwen3 1.7B",
+    "kind": "summarizer",
+    "license": "Apache-2.0",
+    "file": "Qwen3-1.7B-Q8_0.gguf",
+    "bytes": 1834426016,
+    "repository": "Qwen/Qwen3-1.7B-GGUF/resolve/90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+    "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"
+  },
+  {
+    "id": "qwen-4",
+    "name": "Qwen3 4B",
+    "kind": "summarizer",
+    "license": "Apache-2.0",
+    "file": "Qwen3-4B-Q4_K_M.gguf",
+    "bytes": 2497280256,
+    "repository": "Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b",
+    "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+  },
+  {
+    "id": "qwen-8",
+    "name": "Qwen3 8B",
+    "kind": "summarizer",
+    "license": "Apache-2.0",
+    "file": "Qwen3-8B-Q4_K_M.gguf",
+    "bytes": 5027783488,
+    "repository": "Qwen/Qwen3-8B-GGUF/resolve/7c41481f57cb95916b40956ab2f0b139b296d974",
+    "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+  }
+]

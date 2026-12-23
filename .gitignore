@@ -4,3 +4,5 @@ release/
 .proof/
 *.log
 .model-cache/
+
+/target/

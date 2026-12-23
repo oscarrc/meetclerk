@@ -1,0 +1,14 @@
+[package]
+name = "meetclerk-audio"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+serde_json = "1"
+
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+cpal = "0.18.2"
+
+[dev-dependencies]
+tempfile = "3"

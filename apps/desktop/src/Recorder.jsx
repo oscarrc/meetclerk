@@ -26,6 +26,14 @@ export function useRecorder({ data, now, run, fail, onFinish }) {
     seen = useRef(new Map()),
     busy = !!active || pending
   useEffect(() => {
+    if (!busy) return
+    const preventReload = (e) => {
+      if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) e.preventDefault()
+    }
+    window.addEventListener('keydown', preventReload, true)
+    return () => window.removeEventListener('keydown', preventReload, true)
+  }, [busy])
+  useEffect(() => {
     if (!showNotice) return
     const timer = setTimeout(() => setNotice(false), 9000)
     return () => clearTimeout(timer)

@@ -1,3 +1,4 @@
+import './bridge'
 import React from 'react'
 import { Button, Card, Selector } from '@astryxdesign/core'
 import { Search, AudioLines, BrainCircuit, Download, FolderInput, Trash2, Check } from 'lucide-react'

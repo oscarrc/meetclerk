@@ -22,7 +22,7 @@ function App() {
     if (i === seq.current) setData(next)
   }
   function fail(e) {
-    setError(e.message.replace(/^Error invoking remote method .*?: Error: /, ''))
+    setError(e.message)
   }
   async function run(...args) {
     try {

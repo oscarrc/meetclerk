@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { DropdownMenu, Switch } from '@astryxdesign/core'
 import {
-  ArrowLeft,
   ArrowRight,
   AudioLines,
   CalendarDays,
@@ -121,17 +120,14 @@ function Detail({ m, run, back, position, recording }) {
     if (tab === 'Transcript') matched.current?.scrollIntoView({ block: 'center' })
   }, [tab])
   function seek(t) {
-    if (player.current) {
-      player.current.currentTime = t
-      player.current.play().catch(() => {})
-    }
+    player.current?.('play', t)
   }
   const field = tab.toLowerCase()
   const seekText = m.audio && !recording ? seek : undefined
   return (
     <>
       <div className="line">
-        <B variant="ghost" icon={ArrowLeft} onClick={back}>
+        <B only className="back-action" icon={ChevronLeft} onClick={back}>
           Back
         </B>
         <span className="grow" />
@@ -156,7 +152,7 @@ function Detail({ m, run, back, position, recording }) {
         </p>
         {m.participants.length > 0 && <p>{m.participants.join(', ')}</p>}
         {m.audio && !recording && (
-          <Player key={String(m.pending)} meeting={m} player={player} position={position} />
+          <Player key={m.id + m.pending} meeting={m} player={player} position={position} />
         )}
         {m.error && <p role="alert">{m.error}</p>}
       </section>

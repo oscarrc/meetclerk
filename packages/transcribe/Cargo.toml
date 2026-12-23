@@ -1,0 +1,10 @@
+[package]
+name = "meetclerk-transcribe"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+whisper-rs = "0.16"
+anyhow = "1"
+hound = "3"
+serde_json = "1"

@@ -29,9 +29,12 @@ button {
 button:disabled {
   cursor: default;
 }
-:focus-visible:not(.meeting-search input) {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
+/* Native controls get a fallback. Astryx paints compound fields on their rounded wrappers. */
+@layer reset {
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
 }
 ::selection {
   background: var(--ink);
@@ -282,6 +285,12 @@ header p,
 }
 .download-menu [role='menuitem']:is(:hover, :focus-visible, [data-highlighted='true']) {
   background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.line .back-action {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
 }
 .line .expand-action {
   border-radius: 999px;
@@ -940,7 +949,12 @@ article {
 .shell > aside button.search:hover {
   border-color: var(--muted);
 }
-.meeting-search input:focus-visible {
+.meeting-search .astryx-command-palette-input:focus-within {
+  border-radius: var(--radius-container) var(--radius-container) 0 0;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.meeting-search .astryx-command-palette-input input:focus {
   outline: none;
 }
 .meeting-search .result {

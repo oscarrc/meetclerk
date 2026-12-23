@@ -1,0 +1,57 @@
+{
+  "productName": "Meetclerk",
+  "version": "0.1.0",
+  "identifier": "app.meetclerk.desktop",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Meetclerk",
+        "width": 1150,
+        "height": 790,
+        "minWidth": 820,
+        "minHeight": 610,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "main",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:event:allow-listen",
+            "core:event:allow-unlisten"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "appimage",
+      "nsis",
+      "dmg"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
+    "resources": {
+      "../.model-cache/*.gguf": "models/",
+      "workers/*": "workers/",
+      "../licenses/*.txt": "licenses/"
+    },
+    "category": "Productivity",
+    "macOS": {
+      "minimumSystemVersion": "14.6"
+    }
+  }
+}
