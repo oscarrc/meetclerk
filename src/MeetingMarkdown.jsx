@@ -1,8 +1,8 @@
-import React, { lazy, Suspense, useRef, useState } from 'react'
-import { Markdown, TextArea } from '@astryxdesign/core'
-import { B, call } from './ui'
+import React, { lazy, Suspense } from 'react'
+import { Markdown } from '@astryxdesign/core'
+import { call } from './ui'
 
-const NotesEditor = lazy(() => import('./NotesEditor'))
+const MeetingEditor = lazy(() => import('./MeetingEditor'))
 
 const components = {
   image: ({ alt }) => <span>{alt || 'Image'}</span>,
@@ -44,61 +44,12 @@ export function MeetingMarkdown({ text, seek }) {
   )
 }
 
-export function MarkdownEditor({ tab, initial, seek, save, cancel }) {
-  const notes = useRef(null)
-  const [draft, setDraft] = useState(initial)
-  const read = () => notes.current?.getMarkdown() ?? draft
-  const [preview, setPreview] = useState(false)
+export function MarkdownEditor(props) {
   return (
-    <div className="markdown-editor">
-      <div className="line">
-        <B
-          size="sm"
-          variant={preview ? 'ghost' : 'secondary'}
-          aria-pressed={!preview}
-          onClick={() => setPreview(false)}
-        >
-          Write
-        </B>
-        <B
-          size="sm"
-          variant={preview ? 'secondary' : 'ghost'}
-          aria-pressed={preview}
-          onClick={() => {
-            setDraft(read())
-            setPreview(true)
-          }}
-        >
-          Preview
-        </B>
-        <span className="grow" />
-        <B size="sm" variant="ghost" onClick={cancel}>
-          Cancel
-        </B>
-        <B size="sm" primary onClick={() => save(read())}>
-          Save
-        </B>
-      </div>
-      {preview && <MeetingMarkdown text={draft} seek={seek} />}
-      {tab === 'Notes' ? (
-        <div className="notes-editor" hidden={preview} style={{ minWidth: 0 }}>
-          <Suspense fallback={<p>Loading editor…</p>}>
-            <NotesEditor initial={initial} ref={notes} />
-          </Suspense>
-        </div>
-      ) : (
-        !preview && (
-          <TextArea
-            label={tab}
-            isLabelHidden
-            hasAutoFocus
-            rows={10}
-            value={draft}
-            onChange={setDraft}
-            placeholder="Use ## for headings, **bold** for emphasis, or - for lists."
-          />
-        )
-      )}
+    <div className="meeting-editor">
+      <Suspense fallback={<p>Loading editor…</p>}>
+        <MeetingEditor {...props} />
+      </Suspense>
     </div>
   )
 }

@@ -201,7 +201,7 @@ aside .brand {
 }
 .shell > aside > nav button,
 .month button,
-.tabs button,
+.tabs > button[aria-pressed],
 .meeting,
 .segment,
 .stamp {
@@ -812,19 +812,28 @@ article {
 .meeting-markdown p {
   color: inherit;
 }
-.markdown-editor {
-  display: grid;
-  gap: 14px;
+.meeting-editor div:has(> .format-bar),
+.meeting-editor div:has(> .format-bar)::before,
+.meeting-editor div:has(> .format-bar)::after,
+.meeting-editor .format-bar + div,
+.meeting-editor [contenteditable]:focus {
+  outline: none;
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
-.markdown-editor textarea {
-  font:
-    14px/1.65 ui-monospace,
-    monospace;
-  resize: vertical;
-  max-height: clamp(140px, calc(100vh - 440px), 55vh);
+.meeting-editor .format-bar {
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  margin-bottom: 12px;
 }
-.markdown-editor .meeting-markdown {
-  min-height: 180px;
+.meeting-editor .format-bar > * {
+  border-bottom: 0;
+}
+.meeting-editor [contenteditable] p {
+  color: inherit;
 }
 .rail-anchor {
   position: sticky;
@@ -895,12 +904,6 @@ article {
     transition: none;
   }
 }
-.notes-editor [contenteditable]:focus-visible {
-  outline: none;
-}
-.notes-editor [contenteditable] p {
-  color: inherit;
-}
 .shell > aside button.search {
   background: var(--card);
   border: 1px solid var(--line);
@@ -930,4 +933,10 @@ article {
 }
 .meeting-search .result small {
   margin-top: 3px;
+}
+.meeting-editor [contenteditable] :is(h1, h2, h3, h4):not(:first-child) {
+  margin-top: 16px;
+}
+.meeting-editor [contenteditable] :is(h1, h2, h3, h4) {
+  margin-bottom: 6px;
 }

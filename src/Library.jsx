@@ -76,6 +76,7 @@ function Detail({ m, run, back, position, recording }) {
     [editing, setEditing] = useState(false),
     [title, setTitle] = useState(m.title),
     [confirm, setConfirm] = useState(false)
+  const editor = useRef(null)
   const matched = useRef(null)
   useEffect(() => {
     if (tab === 'Transcript') matched.current?.scrollIntoView({ block: 'center' })
@@ -178,23 +179,35 @@ function Detail({ m, run, back, position, recording }) {
               </button>
             ))}
             <span className="grow" />
-            {tab !== 'Transcript' && !editing && m.status !== 'Processing' && (
-              <B icon={SquarePen} variant="ghost" onClick={() => setEditing(true)}>
-                Edit
-              </B>
+            {editing ? (
+              <div className="line">
+                <B size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                  Cancel
+                </B>
+                <B
+                  size="sm"
+                  primary
+                  onClick={async () => {
+                    if (!editor.current) return
+                    if (await run('edit', m.id, { [field]: editor.current.getMarkdown() }))
+                      setEditing(false)
+                  }}
+                >
+                  Save
+                </B>
+              </div>
+            ) : (
+              tab !== 'Transcript' &&
+              m.status !== 'Processing' && (
+                <B icon={SquarePen} variant="ghost" onClick={() => setEditing(true)}>
+                  Edit
+                </B>
+              )
             )}
           </div>
           <article>
             {editing ? (
-              <MarkdownEditor
-                tab={tab}
-                initial={m[field]}
-                seek={seekText}
-                cancel={() => setEditing(false)}
-                save={async (value) => {
-                  if (await run('edit', m.id, { [field]: value })) setEditing(false)
-                }}
-              />
+              <MarkdownEditor ref={editor} tab={tab} initial={m[field]} />
             ) : tab === 'Transcript' ? (
               m.segments.length ? (
                 m.segments.map((s, i) => (
@@ -274,7 +287,8 @@ export function Library({ data, run, fail, test, error, clearError }) {
   useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 1000)
     function key(e) {
-      if (e.defaultPrevented || e.target.isContentEditable || e.target.closest?.('.notes-editor')) return
+      if (e.defaultPrevented || e.target.isContentEditable || e.target.closest?.('.meeting-editor'))
+        return
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
         if (!settings) setSearching(true)
