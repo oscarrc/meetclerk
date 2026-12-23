@@ -13,11 +13,11 @@ const installers = [
   { name: 'Windows', icon: faWindows.icon, type: 'x64 · EXE', ext: '.exe' },
   { name: 'macOS', icon: faApple.icon, type: 'Apple silicon · DMG', ext: '.dmg' },
   { name: 'Linux', icon: faLinux.icon, type: 'x64 · AppImage', ext: '.AppImage' },
-].flatMap((platform) => {
+].map((platform) => {
   const url = release.assets.find(
     (asset) => asset.startsWith(releases + '/download/') && asset.endsWith(platform.ext),
   )
-  return url ? [{ ...platform, url }] : []
+  return { ...platform, url }
 })
 ---
 
@@ -111,40 +111,39 @@ const installers = [
       <h2>
         Remember the <em>details.</em>
       </h2>
-      {installers.length > 0 ? (
-        <>
-          <div class="installers">
-            {installers.map(({ name, type, url, icon }) => (
-              <div>
-                <a
-                  class="button"
-                  data-platform={name}
-                  href={url}
-                  aria-label={'Download for ' + name + ' · ' + type}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    fill="currentColor"
-                    viewBox={'0 0 ' + icon[0] + ' ' + icon[1]}
-                    aria-hidden="true"
-                  >
-                    <path d={String(icon[4])} />
-                  </svg>
-                  {name}
-                </a>
-                <small>{type}</small>
-              </div>
-            ))}
+
+      <div class="installers">
+        {installers.map(({ name, type, url, icon }) => (
+          <div>
+            <a
+              class="button"
+              data-platform={name}
+              aria-disabled={!url || undefined}
+              href={url}
+              aria-label={url ? 'Download for ' + name + ' · ' + type : undefined}
+            >
+              <svg
+                width="20"
+                height="20"
+                fill="currentColor"
+                viewBox={'0 0 ' + icon[0] + ' ' + icon[1]}
+                aria-hidden="true"
+              >
+                <path d={String(icon[4])} />
+              </svg>
+              {name}
+            </a>
+            <small>
+              {type}
+              {!url && ' · Pending'}
+            </small>
           </div>
-          <p>
-            <a href={releases + '/tag/' + release.version}>{release.version} · Release notes</a>
-          </p>
-        </>
-      ) : (
-        <a class="button" href={releases}>
-          View GitHub releases ↗
-        </a>
+        ))}
+      </div>
+      {release.version && (
+        <p>
+          <a href={releases + '/tag/' + release.version}>{release.version} · Release notes</a>
+        </p>
       )}
     </section>
   </main>
@@ -178,9 +177,13 @@ const installers = [
   const asset = document.querySelector<HTMLAnchorElement>('[data-platform="' + platform + '"]')
   const download = document.querySelector<HTMLAnchorElement>('#primary-download')!
   if (asset) {
-    download.href = asset.href
+    if (asset.hasAttribute('href')) {
+      download.href = asset.href
+      download.setAttribute('aria-label', asset.getAttribute('aria-label')!)
+    } else {
+      download.setAttribute('aria-label', asset.dataset.platform! + ' download options')
+    }
     download.querySelector('span')!.textContent = asset.dataset.platform!
     download.querySelector('svg')!.replaceWith(asset.querySelector('svg')!.cloneNode(true))
-    download.setAttribute('aria-label', asset.getAttribute('aria-label')!)
   }
 </script>

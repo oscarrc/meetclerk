@@ -725,3 +725,11 @@ dialog p {
     display: none;
   }
 }
+
+.installers .button[aria-disabled] {
+  color: var(--soft);
+  background: #ffffff0d;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transform: none;
+  cursor: default;
+}
