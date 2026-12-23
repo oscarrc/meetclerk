@@ -48,5 +48,5 @@ if (( $# )); then
   "$@"
 else
   node --test test/capture.test.cjs
-  env -u ELECTRON_RUN_AS_NODE node_modules/.bin/electron test/capture-worklet.cjs
+  env -u ELECTRON_RUN_AS_NODE "$(node -p "require('electron')")" test/capture-worklet.cjs
 fi

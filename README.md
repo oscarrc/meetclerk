@@ -2,20 +2,28 @@
 
 Meetclerk records calls on your computer without joining the call. It stores meetings in your local desktop profile. You can use the recorder without an account, calendar, internet connection or AI model.
 
+## Workspace
+
+The current prototype in `apps/desktop` uses Electron and Node.js. The [target architecture](PRD.md#engineering-direction-under-consideration) uses Tauri 2 and a Rust core shared with the MCP executable. That migration is outstanding.
+
+The workspace picks up new apps under `apps/*`, including a future landing page at `apps/web`. Each app owns its dependencies. Commit the shared `pnpm-lock.yaml` at the root.
+
+`pnpm build` and `pnpm test` run across the workspace. `pnpm start` and `pnpm run package` target Meetclerk Desktop. Use `pnpm --filter meetclerk add <package>` for desktop dependencies.
+
 ## Run the prototype
 
 On Linux, open the executable AppImage in `release/`. The recorder needs PipeWire with PulseAudio compatibility or PulseAudio and the `parec` command. On Debian and Ubuntu, `pulseaudio-utils` supplies it. A desktop tray host lets you reopen the window from the tray. Launching the app again also brings it forward.
 
-For development, use Node 24 or 25 and npm.
+Use Node 24 or 25 and pnpm 12.29.0. Run the following commands from the repository root.
 
 ```sh
-npm ci
-npm start
+pnpm install --frozen-lockfile
+pnpm start
 ```
 
-The first build downloads and verifies both MiniLM Q8_0 search models, then caches them under `.model-cache/`. The installer includes both models so desktop search works offline.
+The first build downloads and verifies both MiniLM Q8_0 search models, then caches them under `apps/desktop/.model-cache/`. The installer includes both models so desktop search works offline.
 
-Run `npm run package` on each target OS to build the Linux AppImage, macOS DMG or Windows installer. Local builds are unsigned. The Linux x64 build is the tested prototype. Windows and macOS need native permission, loopback and packaging checks.
+Run `pnpm run package` on each target OS to build the Linux AppImage, macOS DMG or Windows installer. Local builds are unsigned. The Linux x64 build is the tested prototype. Windows and macOS need native permission, loopback and packaging checks.
 
 ## Record and find a meeting
 
@@ -45,18 +53,18 @@ The stdio server supports meeting lists, search, details, transcript ranges, dec
 ## Verification
 
 ```sh
-npm test
-bash test/capture-pulse.sh
-MEETCLERK_TEST_AI=qwen-4 node --test test/ai.test.cjs
-MEETCLERK_BINARY="$PWD/release/Meetclerk-0.1.0.AppImage" node --test test/mcp.test.cjs
+pnpm test
+pnpm --filter meetclerk exec bash test/capture-pulse.sh
+MEETCLERK_TEST_AI=qwen-4 pnpm --filter meetclerk exec node --test test/ai.test.cjs
+MEETCLERK_BINARY="$PWD/release/Meetclerk-0.1.0.AppImage" pnpm --filter meetclerk exec node --test test/mcp.test.cjs
 ```
 
 The audio harness creates a private PipeWire server with virtual devices. It requires PipeWire, pipewire-pulse, WirePlumber and PulseAudio utilities. The AI integration test downloads a public speech sample, Whisper Tiny and the selected Qwen model into a temporary directory. Use `MEETCLERK_TEST_AI=1` for Whisper alone.
 
-For a desktop run with a local copy of the whisper.cpp JFK speech sample and Tiny model, build the app and run the following command. Omit the last argument to test the development build. The test writes screenshots under `.proof/`.
+For a desktop run with a local copy of the whisper.cpp JFK speech sample and Tiny model, build the app and run the following command. Omit the last argument to test the development build. The test writes screenshots under `apps/desktop/.proof/`.
 
 ```sh
-bash test/capture-pulse.sh node scripts/desktop-test.cjs /path/to/jfk.wav /path/to/ggml-tiny.bin "$PWD/release/Meetclerk-0.1.0.AppImage"
+pnpm --filter meetclerk exec bash test/capture-pulse.sh node scripts/desktop-test.cjs /path/to/jfk.wav /path/to/ggml-tiny.bin "$PWD/release/Meetclerk-0.1.0.AppImage"
 ```
 
 ## Prototype limits

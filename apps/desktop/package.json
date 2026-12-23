@@ -1,0 +1,101 @@
+{
+  "name": "meetclerk",
+  "productName": "Meetclerk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Record and revisit meetings on your desktop",
+  "author": "Meetclerk",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "build": "node scripts/search-model.cjs && vite build --base ./",
+    "start": "pnpm run build && node scripts/start.cjs",
+    "test": "node --test test/*.test.cjs",
+    "package": "pnpm run build && electron-builder"
+  },
+  "build": {
+    "appId": "app.meetclerk.desktop",
+    "directories": {
+      "output": "../../release"
+    },
+    "files": [
+      "dist/**",
+      "desktop/**"
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Office",
+      "icon": "desktop/icon.png",
+      "syncDesktopName": true
+    },
+    "mac": {
+      "target": "dmg",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Record your side of a meeting",
+        "NSAudioCaptureUsageDescription": "Record meeting playback"
+      }
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "asarUnpack": [
+      "node_modules/@fugood/**"
+    ],
+    "extraResources": [
+      {
+        "from": ".model-cache/minilm.gguf",
+        "to": "minilm.gguf"
+      },
+      {
+        "from": ".model-cache/multi.gguf",
+        "to": "multi.gguf"
+      }
+    ]
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "node-ical": "^0.27.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astryxdesign/core": "^0.7.33",
+    "@astryxdesign/richtext": "0.7.33",
+    "@astryxdesign/theme-neutral": "^0.7.33",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@lexical/code": "0.52.0",
+    "@lexical/extension": "0.52.0",
+    "@lexical/headless": "0.52.0",
+    "@lexical/html": "0.52.0",
+    "@lexical/link": "0.52.0",
+    "@lexical/list": "0.52.0",
+    "@lexical/markdown": "0.52.0",
+    "@lexical/react": "0.52.0",
+    "@lexical/rich-text": "0.52.0",
+    "@lexical/selection": "0.52.0",
+    "@lexical/table": "0.52.0",
+    "@lexical/utils": "0.52.0",
+    "electron": "44.13.3",
+    "electron-builder": "^26.18.0",
+    "lexical": "0.52.0",
+    "lucide-react": "^1.96.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.5"
+  },
+  "optionalDependencies": {
+    "@fugood/node-llama-darwin-arm64": "1.8.0",
+    "@fugood/node-llama-darwin-x64": "1.8.0",
+    "@fugood/node-llama-linux-arm64": "1.8.0",
+    "@fugood/node-llama-linux-x64": "1.8.0",
+    "@fugood/node-llama-win32-arm64": "1.8.0",
+    "@fugood/node-llama-win32-x64": "1.8.0",
+    "@fugood/node-whisper-darwin-arm64": "1.2.0-rc.3",
+    "@fugood/node-whisper-darwin-x64": "1.2.0-rc.3",
+    "@fugood/node-whisper-linux-arm64": "1.2.0-rc.3",
+    "@fugood/node-whisper-linux-x64": "1.2.0-rc.3",
+    "@fugood/node-whisper-win32-arm64": "1.2.0-rc.3",
+    "@fugood/node-whisper-win32-x64": "1.2.0-rc.3"
+  },
+  "desktopName": "meetclerk.desktop"
+}
