@@ -112,12 +112,7 @@ export function TimelineRail({ rows }) {
             <small>
               {date(meeting.start)} · {time(meeting.start)}
             </small>
-            <p>
-              {(meeting.summary || meeting.notes || meeting.segments[0]?.text || '').replace(
-                /^#+\s+|\*\*/gm,
-                '',
-              )}
-            </p>
+            <p>{meeting.excerpt}</p>
           </div>
         )}
       </div>

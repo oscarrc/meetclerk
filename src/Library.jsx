@@ -513,12 +513,14 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
                           <strong>
                             {m.title} {m.private && <LockKeyhole size={13} />}
                           </strong>
-                          <small>
-                            {hit
-                              ? hit.text
-                              : (day(m.start) === day(now) ? 'Today' : date(m.start)) +
-                                ' · ' +
-                                time(m.start)}
+                          <small title={!query && page === 'Timeline' ? m.excerpt : undefined}>
+                            {!query && page === 'Timeline' && m.excerpt
+                              ? time(m.start) + ' · ' + m.excerpt
+                              : hit
+                                ? hit.text
+                                : (day(m.start) === day(now) ? 'Today' : date(m.start)) +
+                                  ' · ' +
+                                  time(m.start)}
                           </small>
                         </span>
                         {m.status !== 'Ready' && <small>{m.status}</small>}

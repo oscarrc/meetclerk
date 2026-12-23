@@ -4,7 +4,7 @@ const { tmpdir } = require('node:os')
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const { openLibrary } = require('../desktop/library.cjs')
-const { excerpts } = require('../desktop/ai-worker.cjs')
+const { classify, formatSummary } = require('../desktop/summary.cjs')
 delete process.env.ELECTRON_RUN_AS_NODE
 const dir = fs.mkdtempSync(join(tmpdir(), 'meetclerk-md-'))
 async function test() {
@@ -15,7 +15,7 @@ async function test() {
   const { id } = lib.begin({ title: 'Weekly planning' })
   const segments = [
     { start: 2, end: 4, text: 'We agreed to launch on Thursday.' },
-    { start: 5, end: 7, text: 'Maya will share the release notes.' },
+    { start: 5, end: 7, text: 'Maya will share the release notes by Tuesday.' },
     { start: 8, end: 10, text: 'Who will review the Spanish translation?' },
   ]
   const initialNotes =
@@ -26,8 +26,11 @@ async function test() {
     duration: 11,
     pending: false,
     segments,
-    summary:
-      '### AI overview\n\n- [0:02] The team agreed to a **Thursday launch**.\n\n' + excerpts(segments),
+    summary: formatSummary(
+      classify(segments),
+      ['**Thursday launch** gives the team time to finish the translations.'],
+      'The team set a launch date and assigned the release notes.',
+    ),
   })
   lib.close()
   const wav = Buffer.alloc(44 + 11 * 64000)
@@ -68,10 +71,14 @@ async function test() {
     await w.locator('.meeting').first().click()
     await w.locator('.meeting-markdown').waitFor()
     await w.getByText('Thursday launch', { exact: true }).waitFor()
+    await w.locator('.meeting-markdown table').waitFor()
+    await w.locator('.meeting-markdown').scrollIntoViewIfNeeded()
     await shot('markdown-summary')
-    await click('[0:05]')
+    await w.getByRole('button', { name: 'Transcript', exact: true }).last().click()
+    await w.locator('.segment').nth(1).click()
     await w.waitForFunction(() => document.querySelector('audio').currentTime >= 5)
     await click('Pause playback')
+    await click('Summary')
     await click('Edit')
     const input = w.locator('textarea')
     summary = (await input.inputValue()) + '\n\n**Owner:** Maya'

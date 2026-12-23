@@ -24,7 +24,7 @@ Run `npm run package` on each target OS to build the Linux AppImage, macOS DMG o
 5. On Stop, replay the draft. Keep audio saves the WAV and starts processing. Keep text only removes the temporary WAV after a transcript and summary are saved. If processing fails, the draft remains available for retry. Discard requires confirmation. Drafts remain on disk until you choose.
 6. Search for a phrase to open the matching segment. Select a timestamp for playback. Edit the title, summary or notes, export Markdown or text, or remove audio separately.
 
-Key excerpts groups exact transcript passages using simple English and Spanish cues. Qwen3 adds an AI overview that can contain errors. Verify important statements against the recording. Whisper Tiny, Base and Small and Qwen3 0.6B, 1.7B, 4B and 8B run locally. Larger models need more memory. The app queues one inference job at a time.
+Summaries start with a sentence for the timeline. Key excerpts uses English and Spanish cues to group transcript sentences into key points, decisions, tasks and questions. Task owners and dates are extracted from common phrases and may be missed. Qwen3 generates the opening sentence and explains the key points. Generated text can contain errors. Verify important statements against the recording. Whisper Tiny, Base and Small and Qwen3 0.6B, 1.7B, 4B and 8B run locally. Larger models need more memory. The app queues one inference job at a time.
 
 ## Calendars
 

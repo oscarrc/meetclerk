@@ -5,7 +5,9 @@ const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
 const { createAI } = require('../desktop/ai.cjs')
-const { audioBlocks, excerpts } = require('../desktop/ai-worker.cjs')
+const { classify, formatSummary, excerpt } = require('../desktop/summary.cjs')
+const excerpts = (segments) => formatSummary(classify(segments))
+const { audioBlocks } = require('../desktop/ai-worker.cjs')
 
 function temp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meetclerk-ai-'))
@@ -19,9 +21,25 @@ test('extracts evidence with distinct decisions, tasks and questions', () => {
     { start: 63.5, text: 'Elena will book the room.' },
     { start: 90, text: 'How much is it?' },
   ])
-  assert.match(summary, /### Decisions\n\n- \[0:05\] We agreed on Thursday\./)
-  assert.match(summary, /### Action items\n\n- \[1:03\] Elena will book the room\./)
-  assert.match(summary, /### Open questions\n\n- \[1:30\] How much is it\?/)
+  assert.match(summary, /### Decisions\n\n- We agreed on Thursday\./)
+  assert.ok(summary.includes('| Book the room | Elena | — |'))
+  assert.match(summary, /### Open questions\n\n- How much is it\?/)
+  assert.doesNotMatch(summary, /\[\d+:\d\d\]/)
+  const groups = classify([
+    { text: '[0:34] Maya will compress the images by Tuesday. Alex will test the build.' },
+  ])
+  const report = formatSummary(
+    groups,
+    ['- **Slow uploads** delayed signup.'],
+    'The launch moved to Thursday. More details.',
+  )
+  assert.equal(excerpt(report), 'The launch moved to Thursday.')
+  assert.equal(
+    excerpt('### Highlights\n\n- [0:44] **Slow uploads** delayed signup. More.'),
+    'Slow uploads delayed signup.',
+  )
+  assert.ok(report.includes('| Compress the images | Maya | Tuesday |'))
+  assert.ok(report.includes('| Test the build | Alex | — |'))
   assert.equal(excerpts([]), 'No speech detected.')
 })
 
@@ -127,8 +145,9 @@ test(
     assert.match(segments.map((s) => s.text).join(' '), /country/i)
     assert.ok(segments.every((s) => s.start >= 0 && s.end > s.start && s.end <= 11))
     assert.match(summary, /country|America/i)
-    assert.match(summary, /### Highlights\n\n- \[0:0\d\]/)
-    if (mode?.startsWith('qwen')) assert.match(summary, /^### AI overview\n\n- \[0:0\d\] .+/)
+    if (mode?.startsWith('qwen')) assert.match(summary, /### Key points/)
+    assert.doesNotMatch(summary, /\[\d+:\d\d\]/)
+    assert.ok(excerpt(summary))
     await offline.remove('tiny')
     await assert.rejects(offline.process(wavPath), /Download/)
   },

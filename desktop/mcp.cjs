@@ -16,7 +16,10 @@ function sections(summary, target) {
     const heading = line.match(/^(decisions|action items|open questions|highlights|summary):?$/i)
     if (heading) current = heading[1].toLowerCase()
     else if (/^#/.test(raw.trim())) current = null
-    else if (line && current === target) items.push(line.replace(/^[•*-]\s*/, ''))
+    else if (line.startsWith('|') && current === target) {
+      if (!/^\|\s*Task\s*\|\s*Owner\s*\|/i.test(line) && !/^[| :-]+$/.test(line))
+        items.push(line.slice(1, -1).trim())
+    } else if (line && current === target) items.push(line.replace(/^[•*-]\s*/, ''))
   }
   return items
 }

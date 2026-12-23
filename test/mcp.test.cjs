@@ -91,6 +91,11 @@ test('each stdio request applies the current grant and exclusions before returni
   assert.equal((await basic.read('get_meeting', { id })).segments, undefined)
   assert.deepEqual(await basic.read('get_decisions', { id }), ['[0:02] Approved'])
   assert.deepEqual(await basic.read('get_action_items', { id }), ['Follow up'])
+  lib.update(id, {
+    summary: '### Action items\n\n| Task | Owner | Due |\n| --- | --- | --- |\n| Test | Alex | — |',
+  })
+  assert.deepEqual(await basic.read('get_action_items', { id }), ['Test | Alex | —'])
+  lib.update(id, { summary })
   assert.equal((await basic.read('search_meetings', { query: 'APPROVED' })).length, 1)
   assert.deepEqual(await basic.read('search_meetings', { query: 'second' }), [])
   assert.deepEqual(await full.read('search_meetings', { query: 'personal' }), [])

@@ -13,6 +13,7 @@ const {
 } = require('electron')
 const { join } = require('node:path')
 const fs = require('node:fs')
+const { excerpt } = require('./summary.cjs')
 const { openLibrary } = require('./library.cjs')
 const { createAI } = require('./ai.cjs')
 const { createCalendar } = require('./calendar.cjs')
@@ -43,6 +44,7 @@ function displayMeeting(m) {
       )
       .replace(/^• (?=\[\d+:\d\d\])/gm, '- ')
   }
+  m.excerpt = excerpt(m.summary) || excerpt(m.notes) || excerpt(m.segments[0]?.text)
   return m
 }
 
