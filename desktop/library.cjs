@@ -3,10 +3,13 @@ const { join } = require('node:path')
 const { randomUUID, createHash, randomBytes } = require('node:crypto')
 const digest = (token) => createHash('sha256').update(token).digest('hex')
 
-function openLibrary(dir) {
+function openLibrary(dir, onSaved = () => {}) {
   const db = new DatabaseSync(join(dir, 'library.sqlite'))
   db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS meetings(id TEXT PRIMARY KEY, data TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS embeddings(
+   id TEXT NOT NULL, passage INTEGER NOT NULL, start REAL, vector BLOB NOT NULL,
+   PRIMARY KEY(id,passage)) WITHOUT ROWID;
  CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(id UNINDEXED,body);
  CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY,data TEXT);
  CREATE TABLE IF NOT EXISTS clients(id TEXT PRIMARY KEY,name TEXT,hash TEXT,transcripts INTEGER);
@@ -20,17 +23,19 @@ function openLibrary(dir) {
     db.exec('BEGIN IMMEDIATE')
     try {
       db.prepare('INSERT OR REPLACE INTO meetings VALUES(?,?)').run(m.id, JSON.stringify(m))
+      db.prepare('DELETE FROM embeddings WHERE id=?').run(m.id)
       db.prepare('DELETE FROM search WHERE id=?').run(m.id)
       db.prepare('INSERT INTO search VALUES(?,?)').run(
         m.id,
         [m.title, ...m.participants, m.notes, m.summary, ...m.segments.map((s) => s.text)].join('\n'),
       )
       db.exec('COMMIT')
-      return m
     } catch (e) {
       db.exec('ROLLBACK')
       throw e
     }
+    if (!m.pending) onSaved()
+    return m
   }
   function list(query = '') {
     const words = query.match(/[\p{L}\p{N}]+/gu)
@@ -55,6 +60,7 @@ function openLibrary(dir) {
     if (!get(id).pending) throw Error('Only unsaved recordings can be discarded')
     db.exec('BEGIN IMMEDIATE')
     try {
+      db.prepare('DELETE FROM embeddings WHERE id=?').run(id)
       db.prepare('DELETE FROM search WHERE id=?').run(id)
       db.prepare('DELETE FROM meetings WHERE id=?').run(id)
       db.exec('COMMIT')

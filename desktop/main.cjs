@@ -62,7 +62,8 @@ function start() {
     if (!win.isDestroyed()) win.webContents.send('update', message)
   }
   const tray = require('./tray.cjs').installTray(win, send)
-  const lib = openLibrary(dir),
+  let search
+  const lib = openLibrary(dir, () => search?.index()),
     ai = createAI(dir, () => send()),
     cal = createCalendar(dir, safeStorage, shell)
   const files = require('./drafts.cjs').recordings(dir, lib)
@@ -86,6 +87,7 @@ function start() {
     getPath: () => active && draft(active.id),
   })
   files.restore()
+  search = require('./search.cjs').createSearch(dir)
   async function processMeeting(id) {
     const m = lib.get(id)
     if (!m.audio || ['Recording', 'Processing'].includes(m.status)) return
@@ -123,9 +125,10 @@ function start() {
       shortcut.bind(value)
       return true
     },
-    async state(query = '') {
+    search: (query) => search.search(lib, query),
+    async state() {
       return {
-        meetings: lib.list(query).map(displayMeeting),
+        meetings: lib.list().map(displayMeeting),
         recordedEvents: lib.recordedEvents(),
         memory: Math.round(require('node:os').totalmem() / 2 ** 30),
         settings: { ...lib.settings(), ...shortcut.state() },

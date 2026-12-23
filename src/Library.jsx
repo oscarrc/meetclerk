@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { TextInput, Switch } from '@astryxdesign/core'
+import { Switch } from '@astryxdesign/core'
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,6 +21,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { MeetingMarkdown, MarkdownEditor } from './MeetingMarkdown'
+import { MeetingSearch } from './MeetingSearch'
 import { TimelineRail } from './TimelineRail'
 import { Player } from './Player'
 import { B, Logo, date, time, day, duration } from './ui'
@@ -255,14 +256,14 @@ function Detail({ m, run, back, position, recording }) {
   )
 }
 
-export function Library({ data, run, fail, query, setQuery, test, error, clearError }) {
+export function Library({ data, run, fail, test, error, clearError }) {
   const { calendar, meetings } = data
   const [settings, setSettings] = useState(null),
     [page, setPage] = useState('Today'),
     [selected, select] = useState(new Date()),
     [detail, open] = useState(),
     [now, tick] = useState(Date.now())
-  const search = useRef()
+  const [searching, setSearching] = useState(false)
   const main = useRef()
   const previousScroll = useRef(0)
   useEffect(() => {
@@ -271,8 +272,7 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
       if (e.defaultPrevented || e.target.isContentEditable || e.target.closest?.('.notes-editor')) return
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
-        const field = document.querySelector('.prefs .search input')
-        ;(field || search.current)?.focus()
+        if (!settings) setSearching(true)
       }
     }
     window.addEventListener('keydown', key)
@@ -280,7 +280,7 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
       clearInterval(timer)
       window.removeEventListener('keydown', key)
     }
-  }, [])
+  }, [settings])
   function go(next) {
     if (next === 'Settings') {
       setSettings('Recording')
@@ -288,7 +288,7 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
     }
     main.current?.scrollTo(0, 0)
     setPage(next)
-    setQuery('')
+    setSearching(false)
     open(null)
   }
   function show(id, position) {
@@ -317,7 +317,7 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
   const today = page === 'Today',
     month = page === 'Calendar'
   const rows = meetings.filter(
-    (m) => m.status !== 'Recording' && (query || !month || day(m.start) === day(selected)),
+    (m) => m.status !== 'Recording' && (!month || day(m.start) === day(selected)),
   )
   const events = calendar.events.filter((e) =>
     month ? day(e.start) === day(selected) : e.end > now && day(e.start) === day(now),
@@ -348,30 +348,27 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
       )}
       <aside>
         <Logo />
-        <div className="search">
-          <TextInput
-            ref={search}
-            label="Search meetings"
-            isLabelHidden
-            startIcon={<Search size={16} />}
-            value={query}
-            onChange={(v) => {
-              open(null)
-              setQuery(v)
-            }}
-            hasClear
-            placeholder="Search"
-            size="lg"
-          />
-          {!query && <kbd>{window.capture.platform === 'darwin' ? '⌘' : 'Ctrl'} + K</kbd>}
-        </div>
+        <button
+          type="button"
+          className="search line"
+          aria-label="Search meetings"
+          aria-haspopup="dialog"
+          onClick={() => setSearching(true)}
+        >
+          <Search size={16} />
+          Search
+          <kbd>{window.capture.platform === 'darwin' ? '⌘' : 'Ctrl'} + K</kbd>
+        </button>
+        {searching && (
+          <MeetingSearch meetings={meetings} show={show} close={() => setSearching(false)} />
+        )}
         <nav>
           {nav.map(([name, Icon]) => (
             <button
               className="line"
               key={name}
               onClick={() => go(name)}
-              aria-current={!query && !current && page === name ? 'page' : undefined}
+              aria-current={!current && page === name ? 'page' : undefined}
             >
               <Icon size={18} />
               {name}
@@ -391,12 +388,12 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
         </div>
       </aside>
       <main ref={main}>
-        {!current && !query && page === 'Timeline' && rows.length > 1 && <TimelineRail rows={rows} />}
+        {!current && page === 'Timeline' && rows.length > 1 && <TimelineRail rows={rows} />}
         <div className="content">
           {rec.controls}
           {current ? (
             <Detail
-              key={current.id}
+              key={current.id + ':' + detail.position}
               m={current}
               run={run}
               back={() => {
@@ -410,19 +407,22 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
             <>
               <header className="line">
                 <div className="grow">
-                  <h1>{query ? 'Search results' : page}</h1>
-                  {!query && today && <p>{date(now)}</p>}
+                  <h1>{page}</h1>
+                  {today && <p>{date(now)}</p>}
                 </div>
                 {!rec.busy && (
-                  <B primary className="record" icon={Mic} onClick={() => rec.start()}>
-                    Record
+                  <B primary className="record" aria-label="Record" onClick={() => rec.start()}>
+                    <span className="record-content">
+                      <Mic size={17} aria-hidden="true" />
+                      <span>Record</span>
+                    </span>
                   </B>
                 )}
               </header>
-              {!query && month && (
+              {month && (
                 <Month selected={selected} select={select} items={[...meetings, ...calendar.events]} />
               )}
-              {!query && (today || month) && (
+              {(today || month) && (
                 <section>
                   <div className="line heading">
                     <h3 className="grow">{month ? date(selected) : 'Up next'}</h3>
@@ -467,12 +467,10 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
                 </section>
               )}
               <section>
-                {(today || month || query) && (
+                {(today || month) && (
                   <div className="line heading">
-                    <h3 className="grow">
-                      {query ? rows.length + ' matches' : today ? 'Recent recordings' : 'Recordings'}
-                    </h3>
-                    {today && !query && (
+                    <h3 className="grow">{today ? 'Recent recordings' : 'Recordings'}</h3>
+                    {today && (
                       <B
                         variant="ghost"
                         endContent={<ArrowRight size={15} />}
@@ -487,25 +485,18 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
                   <div className="empty line">
                     <AudioLines size={24} />
                     <div>
-                      <strong>{query ? 'No matching meetings' : 'No recordings yet'}</strong>
-                      <p>
-                        {query
-                          ? 'Try a title, participant or spoken phrase.'
-                          : 'Press Record to capture your microphone and system audio.'}
-                      </p>
+                      <strong>No recordings yet</strong>
+                      <p>Press Record to capture your microphone and system audio.</p>
                     </div>
                   </div>
                 )}
-                {rows.slice(0, today && !query ? 6 : undefined).map((m, i) => {
-                  const hit =
-                    query &&
-                    m.segments.find((s) => s.text.toLowerCase().includes(query.toLowerCase().trim()))
+                {rows.slice(0, today ? 6 : undefined).map((m, i) => {
                   return (
                     <React.Fragment key={m.id}>
-                      {!query && !today && !month && day(rows[i - 1]?.start) !== day(m.start) && (
+                      {!today && !month && day(rows[i - 1]?.start) !== day(m.start) && (
                         <h3 className="group">{date(m.start)}</h3>
                       )}
-                      <button className="line row meeting" onClick={() => show(m.id, hit?.start)}>
+                      <button className="line row meeting" onClick={() => show(m.id)}>
                         <span className="play">
                           <Play size={15} fill="currentColor" />
                         </span>
@@ -513,14 +504,12 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
                           <strong>
                             {m.title} {m.private && <LockKeyhole size={13} />}
                           </strong>
-                          <small title={!query && page === 'Timeline' ? m.excerpt : undefined}>
-                            {!query && page === 'Timeline' && m.excerpt
+                          <small title={page === 'Timeline' ? m.excerpt : undefined}>
+                            {page === 'Timeline' && m.excerpt
                               ? time(m.start) + ' · ' + m.excerpt
-                              : hit
-                                ? hit.text
-                                : (day(m.start) === day(now) ? 'Today' : date(m.start)) +
-                                  ' · ' +
-                                  time(m.start)}
+                              : (day(m.start) === day(now) ? 'Today' : date(m.start)) +
+                                ' · ' +
+                                time(m.start)}
                           </small>
                         </span>
                         {m.status !== 'Ready' && <small>{m.status}</small>}

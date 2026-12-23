@@ -1,0 +1,5 @@
+Meetclerk includes the all-MiniLM-L6-v2 sentence embedding model from
+Sentence Transformers, quantized to Q8_0 GGUF by Second State.
+https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF
+The model is distributed under Apache License 2.0. See MiniLM-LICENSE.txt.

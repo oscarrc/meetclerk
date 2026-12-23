@@ -13,13 +13,12 @@ import './style.css'
 
 function App() {
   const [data, setData] = useState(),
-    [error, setError] = useState(''),
-    [query, setQuery] = useState('')
+    [error, setError] = useState('')
   const seq = useRef(0),
     test = useRef(false)
   async function refresh() {
     const i = ++seq.current
-    const next = await call('state', query)
+    const next = await call('state')
     if (i === seq.current) setData(next)
   }
   function fail(e) {
@@ -39,7 +38,7 @@ function App() {
     return window.meet.on((msg) => {
       if (!msg) refresh().catch(fail)
     })
-  }, [query])
+  }, [])
   async function enter(install, check = false) {
     test.current = check
     if (install)
@@ -58,10 +57,7 @@ function App() {
         </div>
       )}
       {data?.settings.onboarded && (
-        <Library
-          {...{ data, run, fail, query, setQuery, test, error }}
-          clearError={() => setError('')}
-        />
+        <Library {...{ data, run, fail, test, error }} clearError={() => setError('')} />
       )}
       {data && !data.settings.onboarded && (
         <div className="setup">

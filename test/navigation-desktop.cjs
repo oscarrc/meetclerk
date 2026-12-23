@@ -19,6 +19,10 @@ delete process.env.ELECTRON_RUN_AS_NODE
     lib.update(m.id, {
       start: Date.now() - i * 86400000,
       duration: 1362 + i * 10,
+      segments:
+        i === 0
+          ? [{ start: 32, end: 36, text: 'The mechanic fixed the car engine at the garage.' }]
+          : [],
       pending: false,
       audio: false,
       status: 'Ready',
@@ -26,6 +30,8 @@ delete process.env.ELECTRON_RUN_AS_NODE
         'We agreed to share the prototype with the research team on Friday and collect feedback before the next review.',
     })
   }
+  const edited = lib.list()[1]
+  lib.update(edited.id, { notes: 'A veterinarian treated the injured puppy.' })
   lib.close()
   const executablePath = process.env.MEETCLERK_BINARY
   const app = await _electron.launch({
@@ -47,9 +53,49 @@ delete process.env.ELECTRON_RUN_AS_NODE
       await w.screenshot({ path: '.proof/' + n + '.png', scale: 'css' })
     }
     await click('Today')
+    const record = w.getByRole('button', { name: 'Record', exact: true })
+    await shot('record-circle')
+    const circle = await record.boundingBox()
+    await record.hover()
+    await shot('record-pill')
+    const pill = await record.boundingBox()
+    assert.equal(circle.width, circle.height)
+    assert(pill.width > circle.width && pill.height === circle.height)
+    await w.mouse.move(0, 0)
     await w.keyboard.press('Control+k')
-    assert(await w.locator('aside .search input').evaluate((el) => el === document.activeElement))
-    await shot('library-focus')
+    const input = w.getByRole('combobox')
+    await input.waitFor()
+    await shot('search-empty')
+    assert(await input.evaluate((el) => el === document.activeElement))
+    await input.fill('automobile repairs')
+    const result = w.getByRole('option').filter({ hasText: 'Design review' }).first()
+    await result.waitFor({ timeout: 8000 })
+    await shot('search-related')
+    await w.keyboard.press('ArrowDown')
+    await w.keyboard.press('Enter')
+    await w.locator('.segment').waitFor()
+    await click('Back')
+    await click('Search meetings')
+    await input.fill('weekly')
+    await w.getByRole('option').first().waitFor()
+    await w.keyboard.press('Escape')
+    await w.getByRole('dialog').waitFor({ state: 'hidden' })
+    const find = (term) => w.evaluate((q) => window.meet.call('search', q), term)
+    const exact = await find('mechanic')
+    assert.equal(exact[0].start, 32)
+    assert(!exact[0].related)
+    assert((await find('dog medical care')).some((m) => m.id === edited.id && m.related))
+    await w.evaluate(
+      (id) => window.meet.call('edit', id, { notes: 'A bank increased the mortgage interest rate.' }),
+      edited.id,
+    )
+    assert(!(await find('dog medical care')).some((m) => m.id === edited.id))
+    await w.waitForFunction(
+      async (id) =>
+        (await window.meet.call('search', 'home loan rates')).some((m) => m.id === id && m.related),
+      edited.id,
+      { timeout: 10000 },
+    )
     await click('Settings')
     await shot('prefs')
     await w.emulateMedia({ colorScheme: 'dark' })
@@ -61,13 +107,24 @@ delete process.env.ELECTRON_RUN_AS_NODE
     await w.getByText('Ctrl + Shift + R', { exact: true }).waitFor()
     await w.emulateMedia({ colorScheme: 'light' })
     await w.keyboard.press('Control+k')
-    await w.locator('.prefs .search input').fill('qwen')
-    await w.keyboard.press('Enter')
+    assert.equal(await w.locator('.prefs .search').count(), 0)
+    await w.getByText('Local models', { exact: true }).first().click()
+    const rows = w.locator('.prefs-box').first().locator('.setting')
+    await rows.nth(1).waitFor()
+    assert.equal(await rows.count(), 2)
+    for (const action of ['Download model', 'Import model'])
+      assert(await rows.nth(1).getByRole('button', { name: action }).isDisabled())
+    await w.emulateMedia({ colorScheme: 'dark' })
     await shot('prefs-models')
+    await w.emulateMedia({ colorScheme: 'light' })
     await w.keyboard.press('Escape')
     await click('Connect calendar')
     await shot('prefs-calendar')
+    await w.getByText('Assistant access', { exact: true }).first().click()
+    await shot('prefs-assistant')
     await click('Close settings')
+    await click('Calendar')
+    await shot('calendar')
     await w.emulateMedia({ colorScheme: 'dark' })
     await click('Timeline')
     const rail = w.getByRole('slider', { name: 'Browse recordings' })

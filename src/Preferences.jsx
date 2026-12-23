@@ -23,7 +23,6 @@ import {
   Keyboard,
   AudioLines,
   RotateCcw,
-  Search,
   CalendarDays,
   BrainCircuit,
   Plug,
@@ -33,7 +32,7 @@ import {
   Trash2,
   Copy,
 } from 'lucide-react'
-import { call, B, Models, date, time } from './ui'
+import { call, B, Models, Setting, date, time } from './ui'
 const options = (rows) => rows.map(([value, label]) => ({ value, label }))
 const languages = options([
   ['auto', 'Automatic'],
@@ -57,42 +56,26 @@ const panels = [
     icon: Mic,
     group: 'Preferences',
     description: 'Manage capture, reminders and audio storage.',
-    keywords: 'test microphone playback quick shortcut private retention keep audio',
   },
   {
     label: 'Local models',
     icon: BrainCircuit,
     group: 'Preferences',
     description: 'Choose how Meetclerk transcribes and summarizes on this device.',
-    keywords: 'whisper qwen download AI spoken language summary transcription',
   },
   {
     label: 'Calendars',
     icon: CalendarDays,
     group: 'Connections',
     description: 'Connect calendars and choose which meetings to record automatically.',
-    keywords: 'webcal import google outlook ics automatic refresh',
   },
   {
     label: 'Assistant access',
     icon: Plug,
     group: 'Connections',
     description: 'Manage read-only access for MCP clients.',
-    keywords: 'MCP permissions activity token revoke',
   },
 ]
-function Setting({ icon: Icon, label, description, children }) {
-  return (
-    <div className="setting">
-      <Icon size={16} aria-hidden="true" />
-      <div className="grow">
-        <strong>{label}</strong>
-        {description && <p>{description}</p>}
-      </div>
-      {children}
-    </div>
-  )
-}
 function Shortcut({ settings, run, clearError }) {
   const [listening, listen] = useState(false)
   const [hint, setHint] = useState('')
@@ -171,16 +154,7 @@ function Shortcut({ settings, run, clearError }) {
 }
 export function Preferences({ data, run, test, busy, initial, close, error, clearError }) {
   const [panel, setPanel] = useState(initial)
-  const [query, search] = useState('')
   const active = panels.find((p) => p.label === panel)
-  const matches = panels.filter((p) =>
-    [p.label, p.description, p.keywords].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
-  )
-  function select(name) {
-    setPanel(name)
-    search('')
-  }
-
   const { settings: s, calendar, clients, activity } = data
   const [type, choose] = useState('file'),
     [value, set] = useState(''),
@@ -218,24 +192,9 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
               Settings
             </Heading>
           }
-          topContent={
-            <div className="search">
-              <TextInput
-                startIcon={<Search size={16} />}
-                hasClear
-                label="Search settings"
-                isLabelHidden
-                placeholder="Search"
-                value={query}
-                onChange={search}
-                onEnter={() => matches[0] && select(matches[0].label)}
-              />
-              {!query && <kbd>{window.capture.platform === 'darwin' ? '⌘' : 'Ctrl'} + K</kbd>}
-            </div>
-          }
         >
           {['Preferences', 'Connections'].map((group) => {
-            const items = matches.filter((p) => p.group === group)
+            const items = panels.filter((p) => p.group === group)
             return (
               items.length > 0 && (
                 <SideNavSection key={group} title={group}>
@@ -245,14 +204,13 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
                       label={label}
                       icon={<Icon size={16} />}
                       isSelected={panel === label}
-                      onClick={() => select(label)}
+                      onClick={() => setPanel(label)}
                     />
                   ))}
                 </SideNavSection>
               )
             )
           })}
-          {!matches.length && <p>No settings found.</p>}
         </SideNav>
         <div className="prefs-pane" key={panel}>
           <div className="prefs-close">
@@ -436,9 +394,7 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
           {panel === 'Local models' && (
             <>
               <h3>Models</h3>
-              <Card className="prefs-box" padding={4}>
-                <Models data={data} run={run} />
-              </Card>
+              <Models data={data} run={run} />
               <h3>Language</h3>
               <Card className="prefs-box" padding={0}>
                 <Setting

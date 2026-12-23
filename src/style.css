@@ -29,8 +29,7 @@ button {
 button:disabled {
   cursor: default;
 }
-:focus-visible:not(.search input),
-.search:focus-within {
+:focus-visible:not(.meeting-search input) {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
@@ -169,10 +168,6 @@ aside .brand {
 .shell > aside .search {
   margin-bottom: 22px;
 }
-.search input:focus {
-  outline: none;
-  box-shadow: none;
-}
 .search kbd {
   position: absolute;
   right: 10px;
@@ -254,9 +249,41 @@ header p,
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.record {
-  min-width: 112px;
-  min-height: 40px;
+header .record {
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border-radius: 999px;
+}
+.record-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  transition: width 180ms ease-out;
+}
+.record-content > span {
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    width 180ms ease-out,
+    opacity 100ms;
+}
+.record:is(:hover, :focus-visible) .record-content {
+  width: 112px;
+}
+.record:is(:hover, :focus-visible) .record-content > span {
+  width: 56px;
+  text-align: right;
+  opacity: 1;
+  transition-delay: 0ms, 55ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .record .record-content,
+  .record .record-content > span {
+    transition: none;
+  }
 }
 section,
 .group {
@@ -489,7 +516,11 @@ article {
 .prefs-pane > button {
   align-self: flex-start;
 }
+.model-actions.line {
+  gap: 4px;
+}
 .prefs .models {
+  gap: 12px;
   margin: 0;
 }
 .setting {
@@ -852,4 +883,34 @@ article {
 }
 .notes-editor [contenteditable] p {
   color: inherit;
+}
+.shell > aside button.search {
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 0 10px;
+  min-height: 36px;
+  color: var(--muted);
+  font: inherit;
+  gap: 7px;
+}
+.shell > aside button.search:hover {
+  border-color: var(--muted);
+}
+.meeting-search input:focus-visible {
+  outline: none;
+}
+.meeting-search .result {
+  min-width: 0;
+  width: 100%;
+  padding: 4px 0;
+}
+.meeting-search .result strong,
+.meeting-search .result small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.meeting-search .result small {
+  margin-top: 3px;
 }

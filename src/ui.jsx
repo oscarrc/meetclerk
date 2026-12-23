@@ -1,6 +1,6 @@
 import React from 'react'
-import { Button, Selector } from '@astryxdesign/core'
-import { Download, FolderInput, Trash2, Check } from 'lucide-react'
+import { Button, Card, Selector } from '@astryxdesign/core'
+import { AudioLines, BrainCircuit, Download, FolderInput, Trash2, Check } from 'lucide-react'
 export const call = window.meet.call
 export const time = (t) =>
   new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -62,6 +62,18 @@ export function Wave({ seed = 0 }) {
     </svg>
   )
 }
+export function Setting({ icon: Icon, label, description, children }) {
+  return (
+    <div className="setting">
+      <Icon size={16} aria-hidden="true" />
+      <div className="grow">
+        <strong>{label}</strong>
+        {description && <p>{description}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
 export function Models({ data: { models, settings, free, memory }, run, setup = false }) {
   const recommended =
     memory >= 12 && free >= 4
@@ -69,54 +81,78 @@ export function Models({ data: { models, settings, free, memory }, run, setup = 
       : memory >= 8 && free >= 2
         ? 'Whisper Base + Qwen3 0.6B'
         : 'Whisper Tiny + Key excerpts'
+  const controls = ['transcriber', 'summarizer'].map((kind, i) => {
+    const model = models.find((m) => m.id === settings[kind])
+    const label = i ? 'Summary' : 'Transcription'
+    const description = model.builtIn
+      ? 'Pull key lines from the transcript'
+      : model.license +
+        ' license · ' +
+        (model.installed
+          ? 'Installed'
+          : model.progress != null
+            ? Math.round(model.progress * 100) + '% downloaded'
+            : 'Download required')
+    const selector = (
+      <Selector
+        size={setup ? 'lg' : 'md'}
+        label={label}
+        isLabelHidden={!setup}
+        width={setup ? undefined : 192}
+        options={models
+          .filter((m) => m.kind === kind)
+          .map((m) => ({ value: m.id, label: m.name + ' · ' + m.size }))}
+        value={model.id}
+        onChange={(v) => run('configure', { [kind]: v })}
+      />
+    )
+    if (setup)
+      return (
+        <div key={kind} className="model">
+          {selector}
+          <div className="line">
+            <small>{description}</small>
+            {model.installed && <Check size={15} />}
+          </div>
+        </div>
+      )
+    const disabled = !!model.builtIn || model.progress != null
+    const remove = !model.builtIn && model.installed
+    return (
+      <Setting key={kind} icon={i ? BrainCircuit : AudioLines} label={label} description={description}>
+        <div className="line model-actions">
+          {selector}
+          <B
+            only
+            size="sm"
+            disabled={disabled}
+            icon={remove ? Trash2 : Download}
+            onClick={() => run(remove ? 'removeModel' : 'download', model.id)}
+          >
+            {remove ? 'Remove model' : 'Download model'}
+          </B>
+          <B
+            only
+            size="sm"
+            disabled={disabled || model.installed}
+            icon={FolderInput}
+            onClick={() => run('importModel', model.id)}
+          >
+            Import model
+          </B>
+        </div>
+      </Setting>
+    )
+  })
   return (
     <div className="models">
-      {['transcriber', 'summarizer'].map((kind, i) => {
-        const model = models.find((m) => m.id === settings[kind])
-        return (
-          <div key={kind} className="model">
-            <Selector
-              size="lg"
-              label={i ? 'Summary' : 'Transcription'}
-              options={models
-                .filter((m) => m.kind === kind)
-                .map((m) => ({ value: m.id, label: m.name + '  ·  ' + m.size }))}
-              value={model.id}
-              onChange={(v) => run('configure', { [kind]: v })}
-            />
-            <div className="line">
-              <small>
-                {model.builtIn
-                  ? 'Pull key lines from the transcript'
-                  : model.license +
-                    ' license  ·  ' +
-                    (model.installed
-                      ? 'Installed'
-                      : model.progress != null
-                        ? Math.round(model.progress * 100) + '% downloaded'
-                        : 'Download required')}
-              </small>
-              {!model.builtIn && model.progress == null && !setup && (
-                <>
-                  <B
-                    only
-                    icon={model.installed ? Trash2 : Download}
-                    onClick={() => run(model.installed ? 'removeModel' : 'download', model.id)}
-                  >
-                    {model.installed ? 'Remove model' : 'Download model'}
-                  </B>
-                  {!model.installed && (
-                    <B only icon={FolderInput} onClick={() => run('importModel', model.id)}>
-                      Import model
-                    </B>
-                  )}
-                </>
-              )}
-              {model.installed && <Check size={15} />}
-            </div>
-          </div>
-        )
-      })}
+      {setup ? (
+        controls
+      ) : (
+        <Card className="prefs-box" padding={0}>
+          {controls}
+        </Card>
+      )}
       <small>
         {memory} GB RAM · {free} GB free
         <br />

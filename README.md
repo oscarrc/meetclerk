@@ -13,6 +13,8 @@ npm ci
 npm start
 ```
 
+The first build downloads and verifies the MiniLM Q8_0 search model, then caches it under `.model-cache/`. The installer includes the model so desktop search works offline.
+
 Run `npm run package` on each target OS to build the Linux AppImage, macOS DMG or Windows installer. Local builds are unsigned. The Linux x64 build is the tested prototype. Windows and macOS need native permission, loopback and packaging checks.
 
 ## Record and find a meeting
@@ -23,6 +25,8 @@ Run `npm run package` on each target OS to build the Linux AppImage, macOS DMG o
 4. Closing the window hides it in the tray. Scheduled end reminders never stop capture. To quit, use the tray menu. Quitting while recording requires confirmation and leaves a recoverable draft.
 5. On Stop, replay the draft. Keep audio saves the WAV and starts processing. Keep text only removes the temporary WAV after a transcript and summary are saved. If processing fails, the draft remains available for retry. Discard requires confirmation. Drafts remain on disk until you choose.
 6. Search for a phrase to open the matching segment. Select a timestamp for playback. Edit the title, summary or notes, export Markdown or text, or remove audio separately.
+
+Use Ctrl+K (Command+K on macOS) to search. SQLite FTS5 finds words and prefixes. Related meetings appear below these results as Meetclerk indexes saved titles, summaries, notes and transcript passages locally. MiniLM is optimized for English. A background process compares the query with passage vectors stored in the same SQLite database. Keyword search remains available during indexing or if the model fails to load. MCP search remains keyword-only.
 
 Summaries start with a sentence for the timeline. Key excerpts uses English and Spanish cues to group transcript sentences into key points, decisions, tasks and questions. Task owners and dates are extracted from common phrases and may be missed. Qwen3 generates the opening sentence and explains the key points. Generated text can contain errors. Verify important statements against the recording. Whisper Tiny, Base and Small and Qwen3 0.6B, 1.7B, 4B and 8B run locally. Larger models need more memory. The app queues one inference job at a time.
 

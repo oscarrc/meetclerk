@@ -190,12 +190,13 @@ async function run() {
         db.close()
         console.log('Discard, text only and audio removal passed')
       } else {
-        await w.getByPlaceholder('Search').fill('country')
+        await click('Search meetings')
+        await w.getByRole('combobox').fill('country')
         assert.equal(
           await w.evaluate(async () => (await window.meet.call('state')).settings.hideRecordingNotice),
           true,
         )
-        await w.locator('.meeting').filter({ hasText: 'Product design review' }).click()
+        await w.getByRole('option').filter({ hasText: 'Product design review' }).click()
         await w
           .locator('.segment')
           .filter({ hasText: /country/i })

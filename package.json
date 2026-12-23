@@ -7,7 +7,7 @@
   "author": "Meetclerk",
   "main": "desktop/main.cjs",
   "scripts": {
-    "build": "vite build --base ./",
+    "build": "node scripts/search-model.cjs && vite build --base ./",
     "start": "npm run build && node scripts/start.cjs",
     "test": "node --test test/*.test.cjs",
     "package": "npm run build && electron-builder"
@@ -39,6 +39,12 @@
     },
     "asarUnpack": [
       "node_modules/@fugood/**"
+    ],
+    "extraResources": [
+      {
+        "from": ".model-cache/minilm.gguf",
+        "to": "minilm.gguf"
+      }
     ]
   },
   "dependencies": {
