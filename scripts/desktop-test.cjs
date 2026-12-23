@@ -197,6 +197,8 @@ async function run() {
           true,
         )
         await w.getByRole('option').filter({ hasText: 'Product design review' }).click()
+        await w.locator('.tabs button[aria-pressed=true]').filter({ hasText: 'Summary' }).waitFor()
+        await w.locator('.tabs button').filter({ hasText: 'Transcript' }).click()
         await w
           .locator('.segment')
           .filter({ hasText: /country/i })

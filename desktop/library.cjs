@@ -7,6 +7,7 @@ function openLibrary(dir, onSaved = () => {}) {
   const db = new DatabaseSync(join(dir, 'library.sqlite'))
   db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS meetings(id TEXT PRIMARY KEY, data TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS embedding_index(id INTEGER PRIMARY KEY, model TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS embeddings(
    id TEXT NOT NULL, passage INTEGER NOT NULL, start REAL, vector BLOB NOT NULL,
    PRIMARY KEY(id,passage)) WITHOUT ROWID;
@@ -51,6 +52,7 @@ function openLibrary(dir, onSaved = () => {}) {
       transcriber: 'tiny',
       summarizer: 'extractive',
       language: 'auto',
+      embedder: 'multilingual',
       auto: [],
       excluded: [],
       ...JSON.parse(db.prepare('SELECT data FROM settings WHERE id=1').get()?.data || '{}'),
@@ -84,6 +86,18 @@ function openLibrary(dir, onSaved = () => {}) {
     settings,
     discard,
     recordedEvents,
+    prepareIndex(model) {
+      if (db.prepare('SELECT model FROM embedding_index WHERE id=1').get()?.model === model) return
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        db.exec('DELETE FROM embeddings')
+        db.prepare('INSERT OR REPLACE INTO embedding_index VALUES(1,?)').run(model)
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+    },
     update(id, patch) {
       return save({ ...get(id), ...patch })
     },

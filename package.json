@@ -44,6 +44,10 @@
       {
         "from": ".model-cache/minilm.gguf",
         "to": "minilm.gguf"
+      },
+      {
+        "from": ".model-cache/multi.gguf",
+        "to": "multi.gguf"
       }
     ]
   },

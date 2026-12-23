@@ -124,6 +124,19 @@ small {
   gap: 18px;
   margin: 18px 0 24px;
 }
+@media (max-height: 740px) {
+  .choices {
+    padding: 12px 0;
+    gap: 6px;
+  }
+  .choices .models {
+    gap: 8px;
+    margin: 6px 0;
+  }
+  .choices .model .line {
+    margin-top: 0;
+  }
+}
 .model .line {
   margin-top: 5px;
   min-height: 20px;
@@ -429,6 +442,10 @@ article {
   margin: 22px 0 40px;
   line-height: 1.75;
   max-width: 72ch;
+}
+.segment.matched {
+  background: var(--card);
+  border-radius: 8px;
 }
 .segment {
   display: flex;

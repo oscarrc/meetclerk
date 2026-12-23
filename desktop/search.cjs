@@ -1,7 +1,8 @@
 const { join } = require('node:path')
 const { app, utilityProcess } = require('electron')
 
-function createSearch(dir) {
+const { searchModels } = require('./search-models.cjs')
+function createSearch(dir, lib) {
   let worker,
     pending,
     sequence = 0
@@ -13,26 +14,42 @@ function createSearch(dir) {
   function index() {
     worker?.postMessage({ index: true })
   }
-  try {
-    const model = join(
-      app.isPackaged ? process.resourcesPath : join(__dirname, '../.model-cache'),
-      'minilm.gguf',
-    )
-    worker = utilityProcess.fork(join(__dirname, 'search-worker.cjs'), [dir, model], { stdio: 'ignore' })
-    worker.on('message', ({ id, results }) => {
-      if (id === sequence) settle(results)
-    })
-    worker.on('error', () => settle())
-    worker.on('exit', () => {
-      worker = null
-      settle()
-    })
-    app.once('will-quit', () => worker?.kill())
-    index()
-  } catch {
+  function select(id) {
+    const model = searchModels.find((m) => m.id === id)
+    if (!model) throw Error('Choose a supported search model.')
+    lib.prepareIndex(model.sha256)
+    settle()
+    worker?.kill()
     worker = null
+    try {
+      const path = join(
+        app.isPackaged ? process.resourcesPath : join(__dirname, '../.model-cache'),
+        model.file,
+      )
+      const child = utilityProcess.fork(join(__dirname, 'search-worker.cjs'), [dir, path, model.id], {
+        stdio: 'ignore',
+      })
+      worker = child
+      child.on('message', ({ id, results }) => {
+        if (worker === child && id === sequence) settle(results)
+      })
+      child.on('error', () => {
+        if (worker === child) settle()
+      })
+      child.on('exit', () => {
+        if (worker === child) {
+          worker = null
+          settle()
+        }
+      })
+      index()
+    } catch {
+      worker = null
+    }
   }
-  async function search(lib, query) {
+  app?.once('will-quit', () => worker?.kill())
+  select(lib.settings().embedder)
+  async function search(query) {
     if (!/[\p{L}\p{N}]/u.test(query)) return []
     const exact = lib.list(query).filter((m) => m.status !== 'Recording')
     const results = exact.map((m) => {
@@ -49,6 +66,6 @@ function createSearch(dir) {
     for (const match of matches) if (!seen.has(match.id)) results.push({ ...match, related: true })
     return results
   }
-  return { index, search }
+  return { index, search, select }
 }
 module.exports = { createSearch }

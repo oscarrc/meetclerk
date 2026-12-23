@@ -10,6 +10,13 @@ const whisper = {
   repository: 'ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1',
 }
 const catalog = [
+  ...require('./search-models.cjs').searchModels.map(({ id, name, description }) => ({
+    id,
+    name,
+    description,
+    kind: 'embedder',
+    builtIn: true,
+  })),
   {
     ...whisper,
     id: 'tiny',

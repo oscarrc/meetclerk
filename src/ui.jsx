@@ -1,6 +1,6 @@
 import React from 'react'
 import { Button, Card, Selector } from '@astryxdesign/core'
-import { AudioLines, BrainCircuit, Download, FolderInput, Trash2, Check } from 'lucide-react'
+import { Search, AudioLines, BrainCircuit, Download, FolderInput, Trash2, Check } from 'lucide-react'
 export const call = window.meet.call
 export const time = (t) =>
   new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -81,11 +81,14 @@ export function Models({ data: { models, settings, free, memory }, run, setup = 
       : memory >= 8 && free >= 2
         ? 'Whisper Base + Qwen3 0.6B'
         : 'Whisper Tiny + Key excerpts'
-  const controls = ['transcriber', 'summarizer'].map((kind, i) => {
+  const controls = [
+    ['transcriber', 'Transcription', AudioLines],
+    ['summarizer', 'Summary', BrainCircuit],
+    ['embedder', 'Semantic search', Search],
+  ].map(([kind, label, icon]) => {
     const model = models.find((m) => m.id === settings[kind])
-    const label = i ? 'Summary' : 'Transcription'
     const description = model.builtIn
-      ? 'Pull key lines from the transcript'
+      ? model.description || 'Pull key lines from the transcript'
       : model.license +
         ' license · ' +
         (model.installed
@@ -119,7 +122,7 @@ export function Models({ data: { models, settings, free, memory }, run, setup = 
     const disabled = !!model.builtIn || model.progress != null
     const remove = !model.builtIn && model.installed
     return (
-      <Setting key={kind} icon={i ? BrainCircuit : AudioLines} label={label} description={description}>
+      <Setting key={kind} icon={icon} label={label} description={description}>
         <div className="line model-actions">
           {selector}
           <B

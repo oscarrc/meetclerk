@@ -79,7 +79,7 @@ function App() {
           </div>
           <div className="choices">
             <h2>Choose your local models</h2>
-            <p>Transcripts and summaries run offline after setup. You can change models in Settings.</p>
+            <p>Search works offline. You can change all three models in Settings.</p>
             <Models data={data} run={run} setup />
             <B primary width="100%" endContent={<ArrowRight size={17} />} onClick={() => enter(true)}>
               {data.models.some((m) => m.id === data.settings[m.kind] && !m.installed)

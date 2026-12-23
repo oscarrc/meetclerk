@@ -21,9 +21,9 @@ test('a missing embedding runtime leaves keyword lookup and playback offsets wor
     segments: [{ start: 17, text: 'Budget approvals' }],
   })
   // Outside Electron there is no utility process available.
-  const engine = createSearch(dir)
-  assert.deepEqual(await engine.search(lib, 'budget'), [{ id, start: 17 }])
-  assert.deepEqual(await engine.search(lib, '!'), [])
+  const engine = createSearch(dir, lib)
+  assert.deepEqual(await engine.search('budget'), [{ id, start: 17 }])
+  assert.deepEqual(await engine.search('!'), [])
 })
 
 test('SQLite invalidates derived vectors with edits and discarded drafts', (t) => {

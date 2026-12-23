@@ -1,9 +1,12 @@
 const { DatabaseSync } = require('node:sqlite')
 const { join } = require('node:path')
 const { LlamaContext } = require('@fugood/node-llama-' + process.platform + '-' + process.arch)
-const [dir, model] = process.argv.slice(2)
+const [dir, model, modelId] = process.argv.slice(2)
+const { sha256, threshold } = require('./search-models.cjs').searchModels.find((m) => m.id === modelId)
 const db = new DatabaseSync(join(dir, 'library.sqlite'))
 db.exec('PRAGMA busy_timeout=5000')
+
+const currentModel = db.prepare('SELECT model FROM embedding_index WHERE id=1')
 const context = new LlamaContext({
   model,
   embedding: true,
@@ -55,6 +58,10 @@ async function* backfill() {
     // An edit or discard during inference must never resurrect old content.
     db.exec('BEGIN IMMEDIATE')
     try {
+      if (currentModel.get()?.model !== sha256) {
+        db.exec('ROLLBACK')
+        return
+      }
       if (db.prepare('SELECT data FROM meetings WHERE id=?').get(row.id)?.data === row.data) {
         vectors.forEach(([start, v], i) => insert.run(row.id, i, start, v))
       }
@@ -72,9 +79,10 @@ async function related(query) {
     const v = new Float32Array(vector.buffer, vector.byteOffset, vector.byteLength / 4)
     let score = 0
     for (let i = 0; i < q.length; i++) score += q[i] * v[i]
-    if (score > (best.get(id)?.score ?? 0.29)) best.set(id, { id, start, score })
+    if (score > (best.get(id)?.score ?? threshold)) best.set(id, { id, start, score })
   }
-  return [...best.values()].sort((a, b) => b.score - a.score).slice(0, 8)
+  const ranked = [...best.values()].sort((a, b) => b.score - a.score)
+  return ranked.slice(0, 8).filter((hit) => hit.score >= ranked[0].score * 0.7)
 }
 
 const port = process.parentPort

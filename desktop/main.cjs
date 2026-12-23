@@ -87,7 +87,7 @@ function start() {
     getPath: () => active && draft(active.id),
   })
   files.restore()
-  search = require('./search.cjs').createSearch(dir)
+  search = require('./search.cjs').createSearch(dir, lib)
   async function processMeeting(id) {
     const m = lib.get(id)
     if (!m.audio || ['Recording', 'Processing'].includes(m.status)) return
@@ -125,7 +125,7 @@ function start() {
       shortcut.bind(value)
       return true
     },
-    search: (query) => search.search(lib, query),
+    search: (query) => search.search(query),
     async state() {
       return {
         meetings: lib.list().map(displayMeeting),
@@ -140,6 +140,7 @@ function start() {
       }
     },
     configure(patch) {
+      if (patch.embedder && patch.embedder !== lib.settings().embedder) search.select(patch.embedder)
       lib.configure(patch)
     },
     begin(data) {

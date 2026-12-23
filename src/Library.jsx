@@ -72,10 +72,14 @@ function Month({ selected, select, items }) {
 function Detail({ m, run, back, position, recording }) {
   const [discard, ask] = useState(false)
   const player = useRef(),
-    [tab, setTab] = useState(position != null ? 'Transcript' : 'Summary'),
+    [tab, setTab] = useState('Summary'),
     [editing, setEditing] = useState(false),
     [title, setTitle] = useState(m.title),
     [confirm, setConfirm] = useState(false)
+  const matched = useRef(null)
+  useEffect(() => {
+    if (tab === 'Transcript') matched.current?.scrollIntoView({ block: 'center' })
+  }, [tab])
   function seek(t) {
     if (player.current) {
       player.current.currentTime = t
@@ -195,7 +199,8 @@ function Detail({ m, run, back, position, recording }) {
               m.segments.length ? (
                 m.segments.map((s, i) => (
                   <button
-                    className="segment"
+                    ref={position === s.start ? matched : undefined}
+                    className={position === s.start ? 'segment matched' : 'segment'}
                     key={i}
                     disabled={!m.audio || recording}
                     onClick={() => seek(s.start)}
@@ -294,7 +299,7 @@ export function Library({ data, run, fail, test, error, clearError }) {
   function show(id, position) {
     previousScroll.current = main.current?.scrollTop || 0
     main.current?.scrollTo(0, 0)
-    open({ id, position })
+    open({ id, position, key: crypto.randomUUID() })
   }
   const rec = useRecorder({
     data,
@@ -393,7 +398,7 @@ export function Library({ data, run, fail, test, error, clearError }) {
           {rec.controls}
           {current ? (
             <Detail
-              key={current.id + ':' + detail.position}
+              key={detail.key}
               m={current}
               run={run}
               back={() => {

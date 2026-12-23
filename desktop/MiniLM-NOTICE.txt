@@ -3,3 +3,9 @@ Sentence Transformers, quantized to Q8_0 GGUF by Second State.
 https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
 https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF
 The model is distributed under Apache License 2.0. See MiniLM-LICENSE.txt.
+
+Meetclerk also includes paraphrase-multilingual-MiniLM-L12-v2 from
+Sentence Transformers, Q8_0 GGUF by mykor.
+https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+https://huggingface.co/mykor/paraphrase-multilingual-MiniLM-L12-v2.gguf
+Apache License 2.0 applies to this model as well.

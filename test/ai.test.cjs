@@ -62,7 +62,7 @@ test('loads no unverified model and leaves audio intact after errors', async (t)
   assert.equal(fs.readFileSync(audio, 'utf8'), 'recorded audio')
   assert.deepEqual(
     (await ai.models()).filter((m) => m.installed).map((m) => m.id),
-    ['extractive'],
+    ['multilingual', 'english', 'extractive'],
   )
 })
 
@@ -81,7 +81,7 @@ test('retries a partial download from the last saved byte after restart', async 
   assert.deepEqual(requests, [undefined, 'bytes=4-'])
   assert.deepEqual(
     (await createAI(dir).models()).filter((m) => m.installed).map((m) => m.id),
-    ['extractive'],
+    ['multilingual', 'english', 'extractive'],
   )
 })
 
