@@ -8,10 +8,10 @@ Meetclerk runs on Tauri 2 and Rust. The React and Astryx frontend lives in `apps
 
 | Rust package | Responsibility |
 | --- | --- |
-| `packages/audio` | Native input capture, stereo WAV writing and recovery |
-| `packages/core` | SQLite library, draft retention and the stdio MCP server |
-| `packages/calendar` | iCalendar, Webcal, Google and Microsoft calendars |
-| `packages/transcribe` | Whisper transcription in an isolated worker |
+| `crates/audio` | Native input capture, stereo WAV writing and recovery |
+| `crates/core` | SQLite library, draft retention and the stdio MCP server |
+| `crates/calendar` | iCalendar, Webcal, Google and Microsoft calendars |
+| `crates/transcribe` | Whisper transcription in an isolated worker |
 
 Cargo and pnpm share the repository root. Add the future landing page under `apps/web`. Each app owns its dependencies. Use `pnpm --filter meetclerk add <package>` for desktop UI dependencies. Commit both lockfiles.
 

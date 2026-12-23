@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/desktop/src-tauri", "packages/*"]
+members = ["apps/desktop/src-tauri", "crates/*"]
 resolver = "2"
 
 [profile.dev]
