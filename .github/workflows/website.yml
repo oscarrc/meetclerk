@@ -1,0 +1,58 @@
+name: Website
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published, edited]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install website dependencies
+        run: |
+          npm install --global "$(node -p "require('./package.json').packageManager")"
+          pnpm install --frozen-lockfile --filter @meetclerk/web
+      - name: Read published installers including beta releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -c '[.[] | select(.draft == false)] | max_by(.published_at) |
+              {version: .tag_name, assets: [.assets[]? | .browser_download_url]}')
+          echo "MEETCLERK_RELEASE=$release" >> "$GITHUB_ENV"
+      - name: Build website
+        env:
+          SITE_URL: https://meetclerk.oscarrc.me
+        run: |
+          pnpm --filter @meetclerk/web typecheck
+          pnpm --filter @meetclerk/web build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/web/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

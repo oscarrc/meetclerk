@@ -12,7 +12,7 @@ pnpm --filter @meetclerk/web preview
 
 Set `SITE_URL` to the canonical origin before a public build. It defaults to http://localhost:4321 for local previews and controls the canonical URL, social metadata, structured data, robots file and sitemap. Serve `apps/web/dist` at the origin root with byte-range support for MP4 seeking.
 
-Set `DOWNLOAD_URL` to a trusted release URL for hosted downloads. Otherwise the build copies the matching Linux AppImage from `release/` if available. The file is about 261 MiB, is ignored by Git and is only requested on click. Without a local or hosted release the page offers the tour and explains that a public download is unavailable. Check the unsigned build before distributing it.
+The Pages workflow reads published GitHub releases, including betas, and passes the latest version and asset URLs in `MEETCLERK_RELEASE`. Each platform button links directly to the installer. Local builds without release metadata link to the releases page. The marketing site does not bundle installers.
 
 ## Regenerate media
 

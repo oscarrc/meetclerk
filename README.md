@@ -1,55 +1,41 @@
-# Meetclerk
+<div align="center">
+  <img src="apps/desktop/src-tauri/icons/icon.png" width="72" alt="" />
+  <h1>Meetclerk</h1>
+  <p>Record a call, find a decision and replay the words behind it. All on your computer.</p>
 
-Meetclerk records calls on your computer without joining the call. It stores meetings in your local desktop profile. You can use the recorder without an account, calendar, internet connection or AI model.
+[![Desktop installers](https://github.com/oscarrc/meetclerk/actions/workflows/desktop.yml/badge.svg)](https://github.com/oscarrc/meetclerk/actions/workflows/desktop.yml)
+[![Website](https://github.com/oscarrc/meetclerk/actions/workflows/website.yml/badge.svg)](https://github.com/oscarrc/meetclerk/actions/workflows/website.yml)
+[![GitHub release](https://img.shields.io/github/v/release/oscarrc/meetclerk?include_prereleases&label=download&color=8769bf)](https://github.com/oscarrc/meetclerk/releases)
 
-**Prototype status** The Linux x64 AppImage has been tested. Windows and macOS builds, physical audio devices and live calendar accounts still need verification. See the [v1 checklist](tasks.md) for release checks and the [product requirements](PRD.md) for the original scope.
+**[Website](https://meetclerk.oscarrc.me) · [Watch the tour](https://meetclerk.oscarrc.me/#tour) · [Download the beta](https://github.com/oscarrc/meetclerk/releases)**
 
-## What you can do
+</div>
 
-- Start from a calendar event or record on demand. A scheduled end reminder leaves the recording running.
-- Keep the audio, save just the text or discard the draft. Transcription and summaries run locally with installed models.
-- Search across languages, jump to a transcript passage and replay the audio. Edit summaries and notes or export them as Markdown.
-- Grant an assistant read-only access through MCP. Access is disabled by default.
+![Meetclerk showing an Atlas design review with decisions, owners, due dates and audio playback](apps/web/public/media/summary-1840.webp)
 
-## Workspace
+Meetclerk is a local meeting recorder for Windows, macOS and Linux. It captures your microphone and system audio without joining your call as a participant. You can record without an account or AI models. Once your models are installed, transcription, summaries and search work offline.
 
-Meetclerk runs on Tauri 2 and Rust. The TypeScript frontend built with React and Astryx lives in `apps/desktop/src`. The Tauri shell in `apps/desktop/src-tauri` handles windows, the tray, shortcuts, native playback, local models and semantic search.
+## Download
 
-| Rust package | Responsibility |
+Choose an installer from [GitHub Releases](https://github.com/oscarrc/meetclerk/releases). The packaged app includes the search models and does not require developer tools.
+
+| Platform | Installer | Requirements |
+| --- | --- | --- |
+| Windows | EXE | x64 and WebView2 |
+| macOS | DMG | Apple silicon, macOS 14.6 or newer |
+| Linux | AppImage | x64, PulseAudio or PipeWire with PulseAudio compatibility, and `parec` |
+
+On Linux, mark the AppImage executable before opening it. Debian and Ubuntu provide `parec` in `pulseaudio-utils`. A tray host lets you reopen Meetclerk from the system tray. Launching the app again also brings it forward.
+
+**Beta status** · Linux has been tested with virtual audio devices. The Windows and macOS packages still need hands-on audio and permission checks. See the [verification checklist](tasks.md) before relying on Meetclerk for an important call.
+
+## From calendar to conversation
+
+| Start from your calendar | Return to a meeting |
 | --- | --- |
-| `crates/audio` | Native input capture, stereo WAV writing and recovery |
-| `crates/core` | SQLite library, draft retention and the stdio MCP server |
-| `crates/calendar` | iCalendar, Webcal, Google and Microsoft calendars |
-| `crates/transcribe` | Whisper transcription in an isolated worker |
-
-Cargo and pnpm share the repository root. The [Astro website](apps/web/README.md) lives in `apps/web`. Start it with `pnpm --filter @meetclerk/web dev`. Each app owns its dependencies. Use `pnpm --filter meetclerk add <package>` for desktop UI dependencies. Commit both lockfiles.
-
-`pnpm build` and `pnpm test` run across the workspace. `pnpm start` and `pnpm run package` target the desktop app. The packaging script stages the Rust executables, embeds the UI and copies the native installer to `release/`.
-
-## Desktop frontend
-
-Under `apps/desktop/src`, the `app/` directory owns startup, onboarding handoff and state refresh. `features/` groups audio, library, meetings, models, onboarding and settings. Each feature keeps its hooks, components and styles together. The stylesheet entry point is `style.css`.
-
-Use `components/` for controls shared across features. `shared/types.ts` defines the data and command contracts. `shared/bridge.ts` handles Tauri commands and events. Keep calls to the native API there.
-
-Run `pnpm typecheck` to check the UI and Node tooling separately. The desktop workflow runs these checks before Vite builds the UI. Node runs the TypeScript build scripts directly.
-
-## Run the prototype
-
-On Linux, open the executable AppImage in `release/`. The recorder needs PipeWire with PulseAudio compatibility or PulseAudio and the `parec` command. On Debian and Ubuntu, `pulseaudio-utils` supplies it. A desktop tray host lets you reopen the window from the tray. Launching the app again also brings it forward.
-
-For development, install Node 24 or 25, pnpm 12.29.0, stable Rust with Cargo, CMake, Clang with libclang, a C++ compiler and the Tauri 2 platform prerequisites. Linux builds need WebKitGTK 4.1, GTK 3, AppIndicator, ALSA, OpenSSL and D-Bus development files. The packaged app runs without Node or Cargo. Run the following commands from the repository root.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm start
-```
-
-The first build downloads and verifies both MiniLM Q8_0 search models, then caches them under `apps/desktop/.model-cache/`. The installer includes both models so desktop search works offline.
-
-Run `pnpm run package` on each target OS to build the Linux AppImage, macOS DMG or Windows installer. Local builds are unsigned. The Linux x64 build is the tested prototype. Windows and macOS need native permission, loopback and packaging checks. The macOS target requires 14.6 or later.
-
-Quit the previous prototype before opening the new app. Meetclerk reuses its local profile, including the SQLite library, recordings, model downloads and settings. Calendars saved with Electron encryption show their cached events until you reconnect them.
+| ![Calendar with two scheduled calls and Record buttons](apps/web/public/media/calendar-1840.webp) | ![Timeline of meeting excerpts grouped by day](apps/web/public/media/timeline-1840.webp) |
+| **Edit your notes** | **Find a spoken decision** |
+| ![Rich text notes with a follow-up for Monday](apps/web/public/media/notes-1840.webp) | ![Search result for a keyboard shortcut in the Atlas meeting](apps/web/public/media/search-1840.webp) |
 
 ## Record and find a meeting
 
@@ -76,9 +62,49 @@ MCP is off until you grant a named client access in Settings. Paste the copied c
 
 The stdio server supports meeting lists, search, details, transcript ranges, decisions, action items and upcoming events. Access is read-only. Summaries may quote spoken words even if detailed transcript access is disabled. Pending drafts, private meetings, audio tests and excluded calendars are filtered. Revocation applies to the next request. The client can launch the server when the UI is closed. There is no permanent network listener.
 
+## Privacy and current limits
+
+Audio uses 16 kHz stereo PCM WAV. A single recording reaches the format's 4 GiB limit in about 18 hours and 38 minutes. Long calls, physical device swaps, actual provider accounts and native calls on all three platforms still need validation. The app warns about lost sources. It does not automatically switch to another microphone. Meeting data is stored locally without application-level encryption. Audio removal is ordinary file deletion.
+
+## Build from source
+
+For development, install Node 24 or 25, pnpm 12.29.0, stable Rust with Cargo, CMake, Clang with libclang, a C++ compiler and the Tauri 2 platform prerequisites. Linux builds need WebKitGTK 4.1, GTK 3, AppIndicator, ALSA, OpenSSL and D-Bus development files. The packaged app runs without Node or Cargo. Run the following commands from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm start
+```
+
+The first build downloads and verifies both MiniLM Q8_0 search models, then caches them under `apps/desktop/.model-cache/`. The installer includes both models so desktop search works offline.
+
+Run `pnpm run package` on each target OS to build the Linux AppImage, macOS DMG or Windows installer. The installers produced by this workflow are unsigned.
+
+## Workspace
+
+Meetclerk runs on Tauri 2 and Rust. The TypeScript frontend built with React and Astryx lives in `apps/desktop/src`. The Tauri shell in `apps/desktop/src-tauri` handles windows, the tray, shortcuts, native playback, local models and semantic search.
+
+| Rust package | Responsibility |
+| --- | --- |
+| `crates/audio` | Native input capture, stereo WAV writing and recovery |
+| `crates/core` | SQLite library, draft retention and the stdio MCP server |
+| `crates/calendar` | iCalendar, Webcal, Google and Microsoft calendars |
+| `crates/transcribe` | Whisper transcription in an isolated worker |
+
+Cargo and pnpm share the repository root. The [Astro website](apps/web/README.md) lives in `apps/web`. Start it with `pnpm --filter @meetclerk/web dev`. Each app owns its dependencies. Use `pnpm --filter meetclerk add <package>` for desktop UI dependencies. Commit both lockfiles.
+
+`pnpm build` and `pnpm test` run across the workspace. `pnpm start` and `pnpm run package` target the desktop app. The packaging script stages the Rust executables, embeds the UI and copies the native installer to `release/`.
+
+## Desktop frontend
+
+Under `apps/desktop/src`, the `app/` directory owns startup, onboarding handoff and state refresh. `features/` groups audio, library, meetings, models, onboarding and settings. Each feature keeps its hooks, components and styles together. The stylesheet entry point is `style.css`.
+
+Use `components/` for controls shared across features. `shared/types.ts` defines the data and command contracts. `shared/bridge.ts` handles Tauri commands and events. Keep calls to the native API there.
+
+Run `pnpm typecheck` to check the UI and Node tooling separately. The desktop workflow runs these checks before Vite builds the UI. Node runs the TypeScript build scripts directly.
+
 ## Verification
 
-Run the workspace tests from the root. The first command prepares the models and workers for the Tauri tests. The Linux audio test also needs Cargo on PATH, PipeWire, pipewire-pulse, WirePlumber and PulseAudio utilities.
+Run the workspace tests from the root. The test command prepares the models and workers for the Tauri tests. The Linux audio test also needs Cargo on PATH, PipeWire, pipewire-pulse, WirePlumber and PulseAudio utilities.
 
 ```sh
 pnpm typecheck
@@ -90,6 +116,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 The audio harness uses a private PipeWire server with virtual microphone and system playback sources. It checks channel separation, pause, recovery and recording duration. For a separate local profile, run `pnpm start --user-data-dir=/absolute/path/to/test-profile` with the main app closed.
 
-## Prototype limits
+## Release workflow
 
-Audio uses 16 kHz stereo PCM WAV. A single recording reaches the format's 4 GiB limit in about 18 hours and 38 minutes. Long calls, physical device swaps, actual provider accounts and native calls on all three platforms still need validation. The app warns about lost sources. It does not automatically switch to another microphone. Meeting data is stored locally without application-level encryption. Audio removal is ordinary file deletion.
+A push to `main` builds the [Astro website](apps/web/README.md) and deploys it to GitHub Pages. Publishing or editing a release refreshes its download links. Only version tags such as `v0.0.1` run the [native installer builds](.github/workflows/desktop.yml) on Linux, Windows and macOS.
+
+See the [product requirements](PRD.md) for the original scope. To report a problem, [open an issue](https://github.com/oscarrc/meetclerk/issues) with your OS, app version and steps to reproduce it. Please leave out private recordings, transcripts, calendar URLs and access tokens.

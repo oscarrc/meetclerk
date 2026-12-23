@@ -93,6 +93,6 @@ export const questions = [
   ],
   [
     'Which computers are supported?',
-    'The tested prototype is an unsigned Linux x64 AppImage. It needs PulseAudio or PipeWire with PulseAudio compatibility and the parec utility. Windows and macOS builds are still awaiting native testing.',
+    'Meetclerk targets Windows x64, Apple silicon Macs running macOS 14.6 or later, and Linux x64. On Linux, install the parec utility and use PulseAudio or PipeWire with PulseAudio compatibility.',
   ],
 ]
