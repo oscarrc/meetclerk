@@ -454,6 +454,33 @@ details p {
 footer {
   padding: 34px 0;
   color: var(--soft);
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.credit svg {
+  color: #d7baff;
+}
+.credit a {
+  color: var(--paper);
+  font-weight: 550;
+}
+.credit a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 500px) {
+  .credit {
+    width: 100%;
+    justify-content: center;
+  }
+  footer {
+    justify-content: center;
+  }
 }
 @media (max-width: 980px) {
   :root {
