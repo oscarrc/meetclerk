@@ -596,7 +596,7 @@ article {
   position: absolute;
   inset: 0 auto 0 var(--progress);
   width: 2px;
-  background: var(--ink);
+  background: var(--red);
   border-radius: 2px;
   pointer-events: none;
 }
