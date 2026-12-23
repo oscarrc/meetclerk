@@ -28,7 +28,8 @@ button {
 button:disabled {
   cursor: default;
 }
-:focus-visible {
+:focus-visible:not(.search input),
+.search:focus-within {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
@@ -163,6 +164,7 @@ aside .brand {
   margin: 0 10px 32px;
 }
 .search {
+  border-radius: 10px;
   position: relative;
   margin: 0 0 22px;
 }
@@ -607,10 +609,9 @@ article {
   opacity: 0;
   cursor: pointer;
 }
-.scrubber:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
-  border-radius: 4px;
+.scrubber:has(input:focus-visible)::after {
+  width: 4px;
+  inset-block: -3px;
 }
 .player time {
   font-size: 13px;
