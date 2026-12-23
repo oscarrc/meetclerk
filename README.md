@@ -2,6 +2,15 @@
 
 Meetclerk records calls on your computer without joining the call. It stores meetings in your local desktop profile. You can use the recorder without an account, calendar, internet connection or AI model.
 
+**Prototype status** The Linux x64 AppImage has been tested. Windows and macOS builds, physical audio devices and live calendar accounts still need verification. See the [v1 checklist](tasks.md) for release checks and the [product requirements](PRD.md) for the original scope.
+
+## What you can do
+
+- Start from a calendar event or record on demand. A scheduled end reminder leaves the recording running.
+- Keep the audio, save just the text or discard the draft. Transcription and summaries run locally with installed models.
+- Search across languages, jump to a transcript passage and replay the audio. Edit summaries and notes or export them as Markdown.
+- Grant an assistant read-only access through MCP. Access is disabled by default.
+
 ## Workspace
 
 Meetclerk runs on Tauri 2 and Rust. The TypeScript frontend built with React and Astryx lives in `apps/desktop/src`. The Tauri shell in `apps/desktop/src-tauri` handles windows, the tray, shortcuts, native playback, local models and semantic search.
