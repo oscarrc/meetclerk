@@ -1,0 +1,55 @@
+.setup {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  height: 100vh;
+  overflow: auto;
+}
+.cover,
+.choices {
+  display: flex;
+  flex-direction: column;
+}
+.cover {
+  background: var(--wash);
+  padding: clamp(30px, 5vw, 80px);
+  justify-content: space-between;
+}
+.cover h1 {
+  font-size: clamp(30px, 3.5vw, 46px);
+  margin: 18px 0;
+}
+.cover p {
+  font-size: 16px;
+  max-width: 350px;
+}
+.cover .line {
+  color: var(--muted);
+  font-size: 13px;
+}
+.wave {
+  width: 100%;
+  height: auto;
+  color: var(--ink);
+}
+.choices {
+  width: min(390px, 85%);
+  margin: auto;
+  padding: 28px 0;
+  gap: 10px;
+}
+.choices > small {
+  text-align: center;
+}
+@media (max-height: 740px) {
+  .choices {
+    padding: 12px 0;
+    gap: 6px;
+  }
+  .choices .models {
+    gap: 8px;
+    margin: 6px 0;
+  }
+  .choices .model .line {
+    margin-top: 0;
+  }
+}

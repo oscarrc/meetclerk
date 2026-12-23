@@ -4,7 +4,7 @@ Meetclerk records calls on your computer without joining the call. It stores mee
 
 ## Workspace
 
-Meetclerk runs on Tauri 2 and Rust. The React and Astryx frontend lives in `apps/desktop/src`. The Tauri shell in `apps/desktop/src-tauri` handles windows, the tray, shortcuts, native playback, local models and semantic search.
+Meetclerk runs on Tauri 2 and Rust. The TypeScript frontend built with React and Astryx lives in `apps/desktop/src`. The Tauri shell in `apps/desktop/src-tauri` handles windows, the tray, shortcuts, native playback, local models and semantic search.
 
 | Rust package | Responsibility |
 | --- | --- |
@@ -16,6 +16,14 @@ Meetclerk runs on Tauri 2 and Rust. The React and Astryx frontend lives in `apps
 Cargo and pnpm share the repository root. Add the future landing page under `apps/web`. Each app owns its dependencies. Use `pnpm --filter meetclerk add <package>` for desktop UI dependencies. Commit both lockfiles.
 
 `pnpm build` and `pnpm test` run across the workspace. `pnpm start` and `pnpm run package` target the desktop app. The packaging script stages the Rust executables, embeds the UI and copies the native installer to `release/`.
+
+## Desktop frontend
+
+Under `apps/desktop/src`, the `app/` directory owns startup, onboarding handoff and state refresh. `features/` groups audio, library, meetings, models, onboarding and settings. Each feature keeps its hooks, components and styles together. The stylesheet entry point is `style.css`.
+
+Use `components/` for controls shared across features. `shared/types.ts` defines the data and command contracts. `shared/bridge.ts` handles Tauri commands and events. Keep calls to the native API there.
+
+Run `pnpm typecheck` to check the UI and Node tooling separately. The desktop workflow runs these checks before Vite builds the UI. Node runs the TypeScript build scripts directly.
 
 ## Run the prototype
 
@@ -64,6 +72,7 @@ The stdio server supports meeting lists, search, details, transcript ranges, dec
 Run the workspace tests from the root. The first command prepares the models and workers for the Tauri tests. The Linux audio test also needs Cargo on PATH, PipeWire, pipewire-pulse, WirePlumber and PulseAudio utilities.
 
 ```sh
+pnpm typecheck
 pnpm test
 pnpm --filter meetclerk exec bash test/capture-pulse.sh
 cargo fmt --all --check

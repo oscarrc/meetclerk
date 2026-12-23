@@ -1,0 +1,19 @@
+.models {
+  display: grid;
+  gap: 18px;
+  margin: 18px 0 24px;
+}
+.model .line {
+  margin-top: 5px;
+  min-height: 20px;
+}
+.model small {
+  margin-right: auto;
+}
+.model-actions.line {
+  gap: 4px;
+}
+.prefs .models {
+  gap: 12px;
+  margin: 0;
+}

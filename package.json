@@ -6,6 +6,7 @@
     "build": "pnpm -r run build",
     "test": "pnpm -r run test",
     "start": "pnpm --filter meetclerk run start",
-    "package": "pnpm --filter meetclerk run package"
+    "package": "pnpm --filter meetclerk run package",
+    "typecheck": "pnpm -r run typecheck"
   }
 }

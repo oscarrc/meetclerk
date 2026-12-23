@@ -6,11 +6,12 @@
   "description": "Record and revisit meetings on your desktop",
   "author": "Meetclerk",
   "scripts": {
-    "ui": "node scripts/search-model.cjs && vite build --base ./",
-    "build": "pnpm run ui && node scripts/native.cjs build",
-    "start": "pnpm run ui && node scripts/native.cjs start",
-    "test": "pnpm run ui && node scripts/native.cjs test",
-    "package": "pnpm run ui && node scripts/native.cjs package"
+    "ui": "pnpm run typecheck && node scripts/search-model.ts && vite build --base ./",
+    "build": "pnpm run ui && node scripts/native.ts build",
+    "start": "pnpm run ui && node scripts/native.ts start",
+    "test": "pnpm run ui && node scripts/native.ts test",
+    "package": "pnpm run ui && node scripts/native.ts package",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
   },
   "devDependencies": {
     "@astryxdesign/core": "^0.7.33",
@@ -30,11 +31,19 @@
     "@lexical/table": "0.52.0",
     "@lexical/utils": "0.52.0",
     "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "lexical": "0.52.0",
     "lucide-react": "^1.96.0",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
     "vite": "^8.4.5"
-  }
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "type": "module"
 }

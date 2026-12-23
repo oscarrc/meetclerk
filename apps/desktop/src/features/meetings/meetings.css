@@ -1,0 +1,129 @@
+.line .expand-action[aria-haspopup],
+.astryx-popover:has(> .download-menu),
+.download-menu[role='menu'] {
+  background: var(--ink);
+  color: var(--card);
+  border-radius: 20px;
+}
+.download-menu [role='menuitem'] {
+  color: inherit;
+  border-radius: 999px;
+  padding-inline: 12px;
+}
+.download-menu [role='menuitem'] * {
+  color: var(--card);
+}
+.download-menu [role='menuitem'] :is(small, svg) {
+  opacity: 0.76;
+}
+.download-menu [role='menuitem']:is(:hover, :focus-visible, [data-highlighted='true']) {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.meeting-header .back-action {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+.meeting-header .title {
+  display: block;
+  text-overflow: ellipsis;
+  width: 100%;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  border-radius: 8px;
+  border: none;
+  padding: 0;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.participants {
+  margin: 4px 0 0 50px;
+  overflow-wrap: anywhere;
+}
+.tabs {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+  margin-top: 24px;
+}
+.tabs button[aria-pressed] {
+  padding: 13px 0;
+  color: var(--muted);
+  font-weight: 550;
+}
+.tabs button[aria-pressed='true'] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--ink);
+}
+article {
+  overflow-wrap: anywhere;
+  margin: 22px 0 40px;
+  line-height: 1.75;
+  max-width: 72ch;
+}
+.segment.matched {
+  background: var(--card);
+  border-radius: 8px;
+}
+.segment {
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+  width: 100%;
+  padding: 10px;
+}
+.stamp {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.decision {
+  background: var(--wash);
+  border-radius: 14px;
+  padding: 24px;
+  display: grid;
+  gap: 14px;
+}
+.decision p {
+  max-width: 60ch;
+}
+.meeting-markdown {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.meeting-markdown p {
+  color: inherit;
+}
+.meeting-editor div:has(> .format-bar),
+.meeting-editor div:has(> .format-bar)::before,
+.meeting-editor div:has(> .format-bar)::after,
+.meeting-editor .format-bar + div,
+.meeting-editor [contenteditable]:focus {
+  outline: none;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.meeting-editor .format-bar {
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.meeting-editor .format-bar > * {
+  border-bottom: 0;
+}
+.meeting-editor [contenteditable] p {
+  color: inherit;
+}
+.meeting-editor [contenteditable] :is(h1, h2, h3, h4):not(:first-child) {
+  margin-top: 16px;
+}
+.meeting-editor [contenteditable] :is(h1, h2, h3, h4) {
+  margin-bottom: 6px;
+}

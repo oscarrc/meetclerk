@@ -1,42 +1,50 @@
-import React, { useLayoutEffect, useRef, useState } from 'react'
-import { date, time } from './ui'
+import { useLayoutEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react'
+import { date, time } from '../../shared/format'
+import type { Meeting } from '../../shared/types'
 
-export function TimelineRail({ rows }) {
-  const rail = useRef(null)
-  const stops = useRef([])
+export function TimelineRail({ rows }: { rows: Meeting[] }) {
+  const rail = useRef<HTMLDivElement>(null)
+  const stops = useRef<number[]>([])
   const [active, setActive] = useState(0)
-  const [preview, setPreview] = useState(null)
+  const [preview, setPreview] = useState<number | null>(null)
   const [capacity, setCapacity] = useState(40)
   const last = rows.length - 1
   const count = Math.min(rows.length, capacity)
-  const mark = (index) => Math.round((index * (count - 1)) / last)
-  const meeting = rows[preview]
+  const mark = (index: number) => Math.round((index * (count - 1)) / last)
+  const meeting = preview === null ? undefined : rows[preview]
 
   useLayoutEffect(() => {
-    const main = rail.current.closest('main')
-    function track() {
+    const main = rail.current?.closest('main')
+    if (!main) return
+    const track = () => {
       const next = stops.current.findIndex((y) => y >= main.scrollTop)
-      setActive(
-        next < 0
-          ? last
-          : next > 0 && main.scrollTop - stops.current[next - 1] < stops.current[next] - main.scrollTop
-            ? next - 1
-            : next,
-      )
+      const before = stops.current[next - 1]
+      const after = stops.current[next]
+      if (after === undefined) setActive(last)
+      else if (before !== undefined && main.scrollTop - before < after - main.scrollTop)
+        setActive(next - 1)
+      else setActive(next)
     }
-    function measure() {
+    const measure = () => {
       setCapacity(Math.max(2, Math.floor((main.clientHeight - 160) / 8)))
-      const items = Array.from(main.querySelectorAll('.meeting'))
+      const items = Array.from(main.querySelectorAll<HTMLButtonElement>('.meeting'))
       const max = main.scrollHeight - main.clientHeight
       // Spread the available scroll distance over the actual row positions, including date headings.
-      const first = items[0].offsetTop
-      const span = items[last].offsetTop - first
+      const first = items[0]?.offsetTop
+      const end = items[last]?.offsetTop
+      if (first === undefined || end === undefined || end <= first) {
+        stops.current = []
+        setActive(0)
+        return
+      }
+      const span = end - first
       stops.current = items.map((item) => (max * (item.offsetTop - first)) / span)
       track()
     }
     const observer = new ResizeObserver(measure)
     observer.observe(main)
-    observer.observe(main.querySelector('.content'))
+    const content = main.querySelector('.content')
+    if (content) observer.observe(content)
     measure()
     main.addEventListener('scroll', track)
     return () => {
@@ -45,26 +53,30 @@ export function TimelineRail({ rows }) {
     }
   }, [last])
 
-  function jump(index) {
-    rail.current.closest('main').scrollTop = stops.current[index]
+  function jump(index: number) {
+    const main = rail.current?.closest('main')
+    const stop = stops.current[index]
+    if (!main || stop === undefined) return
+    main.scrollTop = stop
     setActive(index)
   }
-  function point(e) {
+  function point(e: PointerEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect()
     const ratio = (e.clientY - rect.top - 4) / (rect.height - 8)
     const index = Math.max(0, Math.min(last, Math.round(ratio * last)))
     setPreview(index)
     if (e.currentTarget.hasPointerCapture(e.pointerId)) jump(index)
   }
-  function key(e) {
-    const target = {
+  function key(e: KeyboardEvent<HTMLDivElement>) {
+    const targets: Partial<Record<string, number>> = {
       ArrowUp: active - 1,
       ArrowDown: active + 1,
       Home: 0,
       End: last,
       PageDown: active + 5,
       PageUp: active - 5,
-    }[e.key]
+    }
+    const target = targets[e.key]
     if (target == null) return
     e.preventDefault()
     const index = Math.max(0, Math.min(last, target))
@@ -97,7 +109,7 @@ export function TimelineRail({ rows }) {
         onPointerCancel={() => setPreview(null)}
       >
         {Array.from({ length: count }, (_, i) => {
-          const distance = meeting ? Math.abs(mark(preview) - i) : Infinity
+          const distance = preview !== null && meeting ? Math.abs(mark(preview) - i) : Infinity
           return (
             <i
               key={i}
@@ -106,7 +118,7 @@ export function TimelineRail({ rows }) {
             />
           )
         })}
-        {meeting && (
+        {preview !== null && meeting && (
           <div className="rail-preview" style={{ top: mark(preview) * 8 + 4 }}>
             <strong>{meeting.title}</strong>
             <small>

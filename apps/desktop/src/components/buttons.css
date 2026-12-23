@@ -1,0 +1,39 @@
+.line .expand-action {
+  border-radius: 999px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+.expand-action[aria-haspopup] {
+  --label-width: 78px;
+}
+.expand-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  transition: width 180ms ease-out;
+}
+.expand-content > span {
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    width 180ms ease-out,
+    opacity 100ms;
+}
+.expand-action:is(:hover, :focus-visible, [aria-expanded='true']) .expand-content {
+  width: calc(56px + var(--label-width, 56px));
+}
+.expand-action:is(:hover, :focus-visible, [aria-expanded='true']) .expand-content > span {
+  width: var(--label-width, 56px);
+  text-align: right;
+  opacity: 1;
+  transition-delay: 0ms, 55ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .expand-action .expand-content,
+  .expand-action .expand-content > span {
+    transition: none;
+  }
+}

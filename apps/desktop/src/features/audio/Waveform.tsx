@@ -1,6 +1,7 @@
-import React from 'react'
-export function Waveform({ samples }) {
-  function bars(channel) {
+import type { WaveSample } from '../../shared/types'
+
+export function Waveform({ samples }: { samples: WaveSample[] }) {
+  function bars(channel: 0 | 1) {
     return samples
       .map((pair, i) => {
         const amplitude = Math.max(0.7, Math.min(37, pair[channel] ** 1.25 * 37))

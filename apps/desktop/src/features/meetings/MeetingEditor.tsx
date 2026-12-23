@@ -1,9 +1,15 @@
-import React, { useState } from 'react'
-import { RichTextEditor, RichTextEditorToolbar } from '@astryxdesign/richtext'
+import { useState, type Ref } from 'react'
+import { RichTextEditor, RichTextEditorToolbar, type RichTextEditorRef } from '@astryxdesign/richtext'
 import { markdownToEditorStateJSON } from '@astryxdesign/richtext/markdown'
 import '@astryxdesign/richtext/richtext.css'
 
-export default function MeetingEditor({ initial, ref, tab }) {
+interface EditorProps {
+  initial: string
+  ref: Ref<RichTextEditorRef>
+  tab: 'Summary' | 'Notes'
+}
+
+export default function MeetingEditor({ initial, ref, tab }: EditorProps) {
   const [value] = useState(() => markdownToEditorStateJSON(initial))
   return (
     <RichTextEditor

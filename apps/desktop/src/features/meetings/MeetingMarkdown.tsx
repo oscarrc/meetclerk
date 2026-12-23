@@ -1,15 +1,15 @@
-import React, { lazy, Suspense } from 'react'
-import { Markdown } from '@astryxdesign/core'
-import { call } from './ui'
+import { lazy, Suspense, type ComponentProps } from 'react'
+import { Markdown, type MarkdownComponents, type MarkdownInlinePlugin } from '@astryxdesign/core'
+import { call } from '../../shared/bridge'
 
 const MeetingEditor = lazy(() => import('./MeetingEditor'))
 
-const components = {
+const components: MarkdownComponents = {
   image: ({ alt }) => <span>{alt || 'Image'}</span>,
 }
 
-export function MeetingMarkdown({ text, seek }) {
-  const timestamps = [
+export function MeetingMarkdown({ text, seek }: { text: string; seek?: (seconds: number) => void }) {
+  const timestamps: MarkdownInlinePlugin[] = [
     {
       pattern: /\[(\d+):([0-5]\d)\]/g,
       render: ([label, minutes, seconds], key) =>
@@ -44,7 +44,7 @@ export function MeetingMarkdown({ text, seek }) {
   )
 }
 
-export function MarkdownEditor(props) {
+export function MarkdownEditor(props: ComponentProps<typeof MeetingEditor>) {
   return (
     <div className="meeting-editor">
       <Suspense fallback={<p>Loading editor…</p>}>
