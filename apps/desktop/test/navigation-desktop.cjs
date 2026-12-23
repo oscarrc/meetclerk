@@ -54,11 +54,21 @@ delete process.env.ELECTRON_RUN_AS_NODE
     }
     await click('Today')
     const record = w.getByRole('button', { name: 'Record', exact: true })
+    const roundedBounds = () =>
+      record.evaluate((button) => {
+        const { width, height } = button.getBoundingClientRect()
+        const style = getComputedStyle(button)
+        for (const corner of ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight']) {
+          if (parseFloat(style[`border${corner}Radius`]) < height / 2)
+            throw new Error(`Record button lost its rounded ${corner} corner`)
+        }
+        return { width, height }
+      })
     await shot('record-circle')
-    const circle = await record.boundingBox()
+    const circle = await roundedBounds()
     await record.hover()
     await shot('record-pill')
-    const pill = await record.boundingBox()
+    const pill = await roundedBounds()
     assert.equal(circle.width, circle.height)
     assert(pill.width > circle.width && pill.height === circle.height)
     await w.mouse.move(0, 0)

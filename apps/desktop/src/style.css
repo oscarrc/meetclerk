@@ -284,6 +284,7 @@ header p,
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 .line .expand-action {
+  border-radius: 999px;
   height: 40px;
   min-width: 40px;
   padding: 0;
