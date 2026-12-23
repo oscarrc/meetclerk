@@ -153,8 +153,7 @@ small {
   display: grid;
   grid-template-columns: 224px 1fr;
 }
-aside {
-  background: var(--wash);
+.shell > aside {
   padding: 30px 16px 24px;
   display: flex;
   flex-direction: column;
@@ -166,21 +165,33 @@ aside .brand {
 .search {
   border-radius: 10px;
   position: relative;
-  margin: 0 0 22px;
 }
-kbd {
+.shell > aside .search {
+  margin-bottom: 22px;
+}
+.search input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.search kbd {
   position: absolute;
   right: 10px;
-  top: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 5px;
+  padding: 1px 5px;
   font: 11px/16px 'Inter Variable';
   color: var(--muted);
   pointer-events: none;
 }
-nav {
+.shell > aside > nav {
   display: grid;
   gap: 4px;
 }
-nav button,
+.shell > aside > nav button,
 .month button,
 .tabs button,
 .meeting,
@@ -192,31 +203,31 @@ nav button,
   color: var(--ink);
   font: inherit;
 }
-nav button {
+.shell > aside > nav button {
   padding: 10px 13px;
   border-radius: 8px;
   font-weight: 490;
   color: var(--muted);
 }
-nav button.line {
+.shell > aside > nav button.line {
   gap: 13px;
 }
-nav button:last-child {
+.shell > aside > nav button:last-child {
   margin-top: 16px;
 }
-nav button:hover,
+.shell > aside > nav button:hover,
 .month button:hover,
 .meeting:hover,
 .segment:hover,
 .stamp:hover {
   background: var(--wash);
 }
-nav button:hover,
-nav button[aria-current] {
+.shell > aside > nav button:hover,
+.shell > aside > nav button[aria-current] {
   background: var(--hover);
   color: var(--ink);
 }
-nav button[aria-current] {
+.shell > aside > nav button[aria-current] {
   font-weight: 610;
 }
 .local {
@@ -225,7 +236,7 @@ nav button[aria-current] {
   padding: 0 10px;
   font-size: 12px;
 }
-main {
+.shell > main {
   min-width: 0;
   overflow: auto;
 }
@@ -259,8 +270,21 @@ section,
   border-top: 1px solid var(--line);
   min-height: 77px;
   width: 100%;
-  padding: 12px 4px;
+  padding: 12px 14px;
+  border-inline: 1px solid var(--line);
   gap: 18px;
+}
+.row:not(.row + .row) {
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+.row:not(:has(+ .row)) {
+  border-bottom: 1px solid var(--line);
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+.group {
+  margin-bottom: 10px;
 }
 .row strong,
 .empty strong {
@@ -297,7 +321,7 @@ time {
 .empty {
   padding: 24px;
   gap: 18px;
-  background: var(--wash);
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 .empty p {
@@ -383,21 +407,126 @@ article {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
 .prefs {
-  max-width: 620px;
+  display: flex;
+  width: 100%;
+  height: min(680px, calc(100dvh - 2rem));
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.5 'Inter Variable',
+    sans-serif;
 }
-.prefs section,
+.prefs .prefs-nav {
+  flex: 0 0 224px;
+  height: 100%;
+  background: var(--paper);
+  padding: 16px 12px;
+  border-right: 1px solid var(--line);
+}
+.prefs .prefs-box {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.prefs-nav h1 {
+  padding: 4px 8px 10px;
+}
+.prefs-nav p {
+  padding: 12px;
+}
+.prefs-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  padding: 26px 30px 34px;
+}
+.prefs-pane > * {
+  flex-shrink: 0;
+}
+.prefs-close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  margin-bottom: -14px;
+}
+.prefs-close button {
+  background: var(--paper);
+}
+.prefs-heading {
+  padding-right: 40px;
+}
+.prefs-heading p {
+  margin-top: 5px;
+}
+.prefs-pane h3 {
+  margin-top: 10px;
+  font-size: 15px;
+}
+.prefs-pane > button,
+.prefs-stack > button {
+  align-self: flex-start;
+}
+.prefs-stack,
 .source {
-  display: grid;
-  gap: 13px;
-  border-top: 1px solid var(--line);
-  padding-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.prefs section > button {
-  justify-self: start;
+.source {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 .prefs .models {
-  margin: 4px 0;
+  margin: 0;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  flex-wrap: wrap;
+}
+.setting strong {
+  font-weight: 560;
+}
+.setting .grow {
+  min-width: 182px;
+}
+.setting p {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+.setting kbd {
+  font:
+    12px 'Inter Variable',
+    sans-serif;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+@media (max-width: 900px) {
+  .prefs .prefs-nav {
+    flex-basis: 200px;
+  }
+  .prefs-pane {
+    padding: 20px;
+  }
+  .setting {
+    padding: 12px;
+  }
 }
 .notice {
   background: var(--wash);
@@ -638,4 +767,73 @@ article {
 }
 .markdown-editor .meeting-markdown {
   min-height: 180px;
+}
+.rail-anchor {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 2;
+}
+.rail-anchor + .content {
+  padding-left: max(46px, min(5vw, 88px));
+}
+.timeline-rail {
+  position: absolute;
+  top: 50vh;
+  transform: translateY(-50%);
+  left: 4px;
+  padding: 0 10px;
+  width: 40px;
+  display: grid;
+  grid-auto-rows: 8px;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+.timeline-rail i {
+  height: 2px;
+  background: var(--ink);
+  opacity: 0.22;
+  pointer-events: none;
+  border-radius: 1px;
+  transition: width 100ms;
+}
+.timeline-rail .lit {
+  opacity: 0.85;
+}
+.rail-preview {
+  position: absolute;
+  left: 100%;
+  transform: translateY(-50%);
+  width: 310px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 26px #0002;
+  pointer-events: none;
+}
+.rail-preview strong,
+.rail-preview small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rail-preview p {
+  margin-top: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rail-preview p:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline-rail i {
+    transition: none;
+  }
 }

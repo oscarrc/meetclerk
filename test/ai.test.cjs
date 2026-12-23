@@ -128,7 +128,7 @@ test(
     assert.ok(segments.every((s) => s.start >= 0 && s.end > s.start && s.end <= 11))
     assert.match(summary, /country|America/i)
     assert.match(summary, /### Highlights\n\n- \[0:0\d\]/)
-    if (mode?.startsWith('qwen')) assert.match(summary, /^### AI overview\n\n\[0:0\d\] .+/)
+    if (mode?.startsWith('qwen')) assert.match(summary, /^### AI overview\n\n- \[0:0\d\] .+/)
     await offline.remove('tiny')
     await assert.rejects(offline.process(wavPath), /Download/)
   },

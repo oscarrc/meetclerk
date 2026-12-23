@@ -21,6 +21,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { MeetingMarkdown, MarkdownEditor } from './MeetingMarkdown'
+import { TimelineRail } from './TimelineRail'
 import { Player } from './Player'
 import { B, Logo, date, time, day, duration } from './ui'
 import { Preferences } from './Preferences'
@@ -254,19 +255,23 @@ function Detail({ m, run, back, position, recording }) {
   )
 }
 
-export function Library({ data, run, fail, query, setQuery, test }) {
+export function Library({ data, run, fail, query, setQuery, test, error, clearError }) {
   const { calendar, meetings } = data
-  const [page, setPage] = useState('Today'),
+  const [settings, setSettings] = useState(null),
+    [page, setPage] = useState('Today'),
     [selected, select] = useState(new Date()),
     [detail, open] = useState(),
     [now, tick] = useState(Date.now())
   const search = useRef()
+  const main = useRef()
+  const previousScroll = useRef(0)
   useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 1000)
     function key(e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
-        search.current?.focus()
+        const field = document.querySelector('.prefs .search input')
+        ;(field || search.current)?.focus()
       }
     }
     window.addEventListener('keydown', key)
@@ -276,11 +281,18 @@ export function Library({ data, run, fail, query, setQuery, test }) {
     }
   }, [])
   function go(next) {
+    if (next === 'Settings') {
+      setSettings('Recording')
+      return
+    }
+    main.current?.scrollTo(0, 0)
     setPage(next)
     setQuery('')
     open(null)
   }
   function show(id, position) {
+    previousScroll.current = main.current?.scrollTop || 0
+    main.current?.scrollTo(0, 0)
     open({ id, position })
   }
   const rec = useRecorder({
@@ -289,6 +301,7 @@ export function Library({ data, run, fail, query, setQuery, test }) {
     run,
     fail,
     onFinish: (id) => {
+      setSettings(null)
       go('Today')
       show(id)
     },
@@ -317,6 +330,21 @@ export function Library({ data, run, fail, query, setQuery, test }) {
   if (rec.compact) return rec.controls
   return (
     <div className="shell">
+      {settings && (
+        <Preferences
+          data={data}
+          run={run}
+          initial={settings}
+          close={() => setSettings(null)}
+          test={() => {
+            setSettings(null)
+            rec.start(null, true)
+          }}
+          busy={rec.busy}
+          error={error}
+          clearError={clearError}
+        />
+      )}
       <aside>
         <Logo />
         <div className="search">
@@ -334,7 +362,7 @@ export function Library({ data, run, fail, query, setQuery, test }) {
             placeholder="Search"
             size="lg"
           />
-          {!query && <kbd>Ctrl K</kbd>}
+          {!query && <kbd>{window.capture.platform === 'darwin' ? '⌘' : 'Ctrl'} + K</kbd>}
         </div>
         <nav>
           {nav.map(([name, Icon]) => (
@@ -361,7 +389,8 @@ export function Library({ data, run, fail, query, setQuery, test }) {
           Stored locally
         </div>
       </aside>
-      <main>
+      <main ref={main}>
+        {!current && !query && page === 'Timeline' && rows.length > 1 && <TimelineRail rows={rows} />}
         <div className="content">
           {rec.controls}
           {current ? (
@@ -369,7 +398,10 @@ export function Library({ data, run, fail, query, setQuery, test }) {
               key={current.id}
               m={current}
               run={run}
-              back={() => open(null)}
+              back={() => {
+                open(null)
+                requestAnimationFrame(() => main.current?.scrollTo(0, previousScroll.current))
+              }}
               position={detail.position}
               recording={rec.busy}
             />
@@ -386,126 +418,116 @@ export function Library({ data, run, fail, query, setQuery, test }) {
                   </B>
                 )}
               </header>
-              {!query && page === 'Settings' ? (
-                <Preferences data={data} run={run} test={() => rec.start(null, true)} busy={rec.busy} />
-              ) : (
-                <>
-                  {!query && month && (
-                    <Month
-                      selected={selected}
-                      select={select}
-                      items={[...meetings, ...calendar.events]}
-                    />
-                  )}
-                  {!query && (today || month) && (
-                    <section>
-                      <div className="line heading">
-                        <h3 className="grow">{month ? date(selected) : 'Up next'}</h3>
-                        <B variant="ghost" icon={CalendarPlus} onClick={() => go('Settings')}>
-                          Connect calendar
+              {!query && month && (
+                <Month selected={selected} select={select} items={[...meetings, ...calendar.events]} />
+              )}
+              {!query && (today || month) && (
+                <section>
+                  <div className="line heading">
+                    <h3 className="grow">{month ? date(selected) : 'Up next'}</h3>
+                    <B variant="ghost" icon={CalendarPlus} onClick={() => setSettings('Calendars')}>
+                      Connect calendar
+                    </B>
+                  </div>
+                  {events.length ? (
+                    events.map((e) => (
+                      <div className="row line" key={e.id}>
+                        <time>{e.allDay ? 'All day' : time(e.start)}</time>
+                        <div className="grow">
+                          <strong>{e.title}</strong>
+                          <small>
+                            {e.allDay
+                              ? 'Calendar event'
+                              : Math.ceil((e.end - e.start) / 60000) + ' min · Ends ' + time(e.end)}
+                          </small>
+                        </div>
+                        <B icon={Mic} disabled={rec.busy} onClick={() => rec.start(e)}>
+                          Record
                         </B>
                       </div>
-                      {events.length ? (
-                        events.map((e) => (
-                          <div className="row line" key={e.id}>
-                            <time>{e.allDay ? 'All day' : time(e.start)}</time>
-                            <div className="grow">
-                              <strong>{e.title}</strong>
-                              <small>
-                                {e.allDay
-                                  ? 'Calendar event'
-                                  : Math.ceil((e.end - e.start) / 60000) + ' min · Ends ' + time(e.end)}
-                              </small>
-                            </div>
-                            <B icon={Mic} disabled={rec.busy} onClick={() => rec.start(e)}>
-                              Record
-                            </B>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="empty line">
-                          <CalendarDays size={23} />
-                          <div>
-                            <strong>
-                              {calendar.sources.length
-                                ? 'No more calls scheduled'
-                                : 'See your meetings here'}
-                            </strong>
-                            <p>
-                              {calendar.sources.length
-                                ? 'Start an unscheduled recording whenever you need.'
-                                : 'Connect a calendar or import an iCalendar file.'}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </section>
+                    ))
+                  ) : (
+                    <div className="empty line">
+                      <CalendarDays size={23} />
+                      <div>
+                        <strong>
+                          {calendar.sources.length
+                            ? 'No more calls scheduled'
+                            : 'See your meetings here'}
+                        </strong>
+                        <p>
+                          {calendar.sources.length
+                            ? 'Start an unscheduled recording whenever you need.'
+                            : 'Connect a calendar or import an iCalendar file.'}
+                        </p>
+                      </div>
+                    </div>
                   )}
-                  <section>
-                    {(today || month || query) && (
-                      <div className="line heading">
-                        <h3 className="grow">
-                          {query ? rows.length + ' matches' : today ? 'Recent recordings' : 'Recordings'}
-                        </h3>
-                        {today && !query && (
-                          <B
-                            variant="ghost"
-                            endContent={<ArrowRight size={15} />}
-                            onClick={() => go('Timeline')}
-                          >
-                            View all
-                          </B>
-                        )}
-                      </div>
-                    )}
-                    {!rows.length && (
-                      <div className="empty line">
-                        <AudioLines size={24} />
-                        <div>
-                          <strong>{query ? 'No matching meetings' : 'No recordings yet'}</strong>
-                          <p>
-                            {query
-                              ? 'Try a title, participant or spoken phrase.'
-                              : 'Press Record to capture your microphone and system audio.'}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    {rows.slice(0, today && !query ? 6 : undefined).map((m, i) => {
-                      const hit =
-                        query &&
-                        m.segments.find((s) => s.text.toLowerCase().includes(query.toLowerCase().trim()))
-                      return (
-                        <React.Fragment key={m.id}>
-                          {!query && !today && !month && day(rows[i - 1]?.start) !== day(m.start) && (
-                            <h3 className="group">{date(m.start)}</h3>
-                          )}
-                          <button className="line row meeting" onClick={() => show(m.id, hit?.start)}>
-                            <span className="play">
-                              <Play size={15} fill="currentColor" />
-                            </span>
-                            <span className="grow">
-                              <strong>
-                                {m.title} {m.private && <LockKeyhole size={13} />}
-                              </strong>
-                              <small>
-                                {hit
-                                  ? hit.text
-                                  : (day(m.start) === day(now) ? 'Today' : date(m.start)) +
-                                    ' · ' +
-                                    time(m.start)}
-                              </small>
-                            </span>
-                            {m.status !== 'Ready' && <small>{m.status}</small>}
-                            <time>{duration(m.duration)}</time>
-                            <ChevronRight size={16} />
-                          </button>
-                        </React.Fragment>
-                      )
-                    })}
-                  </section>
-                </>
+                </section>
               )}
+              <section>
+                {(today || month || query) && (
+                  <div className="line heading">
+                    <h3 className="grow">
+                      {query ? rows.length + ' matches' : today ? 'Recent recordings' : 'Recordings'}
+                    </h3>
+                    {today && !query && (
+                      <B
+                        variant="ghost"
+                        endContent={<ArrowRight size={15} />}
+                        onClick={() => go('Timeline')}
+                      >
+                        View all
+                      </B>
+                    )}
+                  </div>
+                )}
+                {!rows.length && (
+                  <div className="empty line">
+                    <AudioLines size={24} />
+                    <div>
+                      <strong>{query ? 'No matching meetings' : 'No recordings yet'}</strong>
+                      <p>
+                        {query
+                          ? 'Try a title, participant or spoken phrase.'
+                          : 'Press Record to capture your microphone and system audio.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {rows.slice(0, today && !query ? 6 : undefined).map((m, i) => {
+                  const hit =
+                    query &&
+                    m.segments.find((s) => s.text.toLowerCase().includes(query.toLowerCase().trim()))
+                  return (
+                    <React.Fragment key={m.id}>
+                      {!query && !today && !month && day(rows[i - 1]?.start) !== day(m.start) && (
+                        <h3 className="group">{date(m.start)}</h3>
+                      )}
+                      <button className="line row meeting" onClick={() => show(m.id, hit?.start)}>
+                        <span className="play">
+                          <Play size={15} fill="currentColor" />
+                        </span>
+                        <span className="grow">
+                          <strong>
+                            {m.title} {m.private && <LockKeyhole size={13} />}
+                          </strong>
+                          <small>
+                            {hit
+                              ? hit.text
+                              : (day(m.start) === day(now) ? 'Today' : date(m.start)) +
+                                ' · ' +
+                                time(m.start)}
+                          </small>
+                        </span>
+                        {m.status !== 'Ready' && <small>{m.status}</small>}
+                        <time>{duration(m.duration)}</time>
+                        <ChevronRight size={16} />
+                      </button>
+                    </React.Fragment>
+                  )
+                })}
+              </section>
             </>
           )}
         </div>

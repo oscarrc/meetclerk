@@ -21,7 +21,8 @@ async function test() {
     duration: 11,
     pending: false,
     segments,
-    summary: excerpts(segments),
+    summary:
+      '### AI overview\n\n- [0:02] The team agreed to a **Thursday launch**.\n\n' + excerpts(segments),
   })
   lib.close()
   const wav = Buffer.alloc(44 + 11 * 64000)
@@ -61,6 +62,7 @@ async function test() {
     }
     await w.locator('.meeting').first().click()
     await w.locator('.meeting-markdown').waitFor()
+    await w.getByText('Thursday launch', { exact: true }).waitFor()
     await shot('markdown-summary')
     await click('[0:05]')
     await w.waitForFunction(() => document.querySelector('audio').currentTime >= 5)

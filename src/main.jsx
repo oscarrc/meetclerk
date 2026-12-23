@@ -57,7 +57,12 @@ function App() {
           </B>
         </div>
       )}
-      {data?.settings.onboarded && <Library {...{ data, run, fail, query, setQuery, test }} />}
+      {data?.settings.onboarded && (
+        <Library
+          {...{ data, run, fail, query, setQuery, test, error }}
+          clearError={() => setError('')}
+        />
+      )}
       {data && !data.settings.onboarded && (
         <div className="setup">
           <div className="cover">
