@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Switch } from '@astryxdesign/core'
+import { DropdownMenu, Switch } from '@astryxdesign/core'
 import {
   ArrowLeft,
   ArrowRight,
@@ -69,6 +69,44 @@ function Month({ selected, select, items }) {
     </section>
   )
 }
+function ExpandingButton({ glyph: Icon, label, ...props }) {
+  return (
+    <B primary className="expand-action" aria-label={label} {...props}>
+      <span className="expand-content">
+        <Icon size={17} aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    </B>
+  )
+}
+function DownloadMenu({ meeting, run }) {
+  const options = [
+    ['md', 'Full meeting', 'MD', FileText],
+    ['summary', 'Summary', 'MD', FileText],
+    ['notes', 'Notes', 'MD', SquarePen],
+    ['txt', 'Transcript', 'TXT', FileText],
+  ]
+  if (meeting.audio) options.push(['wav', 'Recording', 'WAV', AudioLines])
+  return (
+    <DropdownMenu
+      alignment="end"
+      menuWidth={230}
+      renderTrigger={(props) => <ExpandingButton {...props} glyph={Download} label="Download" />}
+      items={options.map(([id, label, ext, Icon]) => ({
+        id,
+        label,
+        icon: <Icon size={16} />,
+        endContent: <small>{ext}</small>,
+        isDisabled:
+          id === 'txt'
+            ? !meeting.segments.length
+            : ['summary', 'notes'].includes(id) && !meeting[id]?.trim(),
+        onClick: () => run('export', meeting.id, id),
+      }))}
+    />
+  )
+}
+
 function Detail({ m, run, back, position, recording }) {
   const [discard, ask] = useState(false)
   const player = useRef(),
@@ -96,14 +134,7 @@ function Detail({ m, run, back, position, recording }) {
           Back
         </B>
         <span className="grow" />
-        {!m.pending && (
-          <>
-            <B icon={Download} onClick={() => run('export', m.id, 'md')}>
-              Markdown
-            </B>
-            <B onClick={() => run('export', m.id, 'txt')}>Transcript</B>
-          </>
-        )}
+        {!m.pending && <DownloadMenu meeting={m} run={run} />}
       </div>
       <section>
         <input
@@ -429,14 +460,7 @@ export function Library({ data, run, fail, test, error, clearError }) {
                   <h1>{page}</h1>
                   {today && <p>{date(now)}</p>}
                 </div>
-                {!rec.busy && (
-                  <B primary className="record" aria-label="Record" onClick={() => rec.start()}>
-                    <span className="record-content">
-                      <Mic size={17} aria-hidden="true" />
-                      <span>Record</span>
-                    </span>
-                  </B>
-                )}
+                {!rec.busy && <ExpandingButton glyph={Mic} label="Record" onClick={() => rec.start()} />}
               </header>
               {month && (
                 <Month selected={selected} select={select} items={[...meetings, ...calendar.events]} />

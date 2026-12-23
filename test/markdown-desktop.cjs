@@ -116,12 +116,36 @@ async function test() {
       },
       join(dir, 'export.md'),
     )
-    await click('Markdown')
+    const download = async (label) => {
+      await click('Download')
+      await w.getByRole('menuitem').filter({ hasText: label }).click()
+      await w.waitForTimeout(200)
+    }
+    await w.getByRole('button', { name: 'Download' }).hover()
+    await click('Download')
+    await shot('download-menu')
+    await w.keyboard.press('Escape')
+    await download('Full meeting')
     await w.waitForTimeout(300)
     const exported = fs.readFileSync(join(dir, 'export.md'), 'utf8')
     assert(exported.includes(notes) && exported.includes(summary))
+    for (const [label, expected] of [
+      ['Summary', summary],
+      ['Notes', notes],
+      ['Recording', wav],
+    ]) {
+      await download(label)
+      assert.deepEqual(fs.readFileSync(join(dir, 'export.md')), Buffer.from(expected))
+    }
+    await download('Transcript')
+    assert(fs.readFileSync(join(dir, 'export.md'), 'utf8').includes('[0:05] Maya'))
+
     await click('Back')
     await w.getByText('Fresh notes', { exact: true }).click()
+    await click('Download')
+    await w.getByRole('menuitem').filter({ hasText: 'Full meeting' }).waitFor()
+    assert.equal(await w.getByRole('menuitem').filter({ hasText: 'Recording' }).count(), 0)
+    await w.keyboard.press('Escape')
     await click('Notes')
     await click('Edit')
     await editor.click()

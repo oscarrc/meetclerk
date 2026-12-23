@@ -215,36 +215,43 @@ function start() {
       if (response === 1) await shell.openExternal(url.href)
     },
     async export(id, format) {
-      const m = displayMeeting(lib.get(id)),
-        md = format === 'md'
+      const m = displayMeeting(lib.get(id))
+      if (m.pending || !['md', 'summary', 'notes', 'txt', 'wav'].includes(format))
+        throw Error('Export unavailable.')
+      if (format === 'wav' && !m.audio) throw Error('Recording unavailable.')
+      const section = format === 'notes' || format === 'summary'
+      const suffix = section ? ' - ' + format + '.md' : '.' + format
       const out = await dialog.showSaveDialog(win, {
-        defaultPath: m.title.replace(/[^\p{L}\p{N} -]/gu, '_') + '.' + format,
+        defaultPath: m.title.replace(/[^\p{L}\p{N} -]/gu, '_') + suffix,
       })
-      if (!out.canceled)
-        fs.writeFileSync(
-          out.filePath,
-          (md
-            ? '# ' +
-              m.title +
-              '\n\n## Summary\n\n' +
-              m.summary +
-              '\n\n## Notes\n\n' +
-              m.notes +
-              '\n\n## Transcript\n\n'
-            : '') +
-            m.segments
-              .map(
-                (s) =>
-                  '[' +
-                  Math.floor(s.start / 60) +
-                  ':' +
-                  String(Math.floor(s.start % 60)).padStart(2, '0') +
-                  '] ' +
-                  s.text,
-              )
-              .join(md ? '\n\n' : '\n'),
-          { mode: 0o600 },
+      if (out.canceled) return
+      if (format === 'wav') return fs.promises.copyFile(audio(id), out.filePath)
+      const md = format === 'md'
+      const transcript = m.segments
+        .map(
+          (s) =>
+            '[' +
+            Math.floor(s.start / 60) +
+            ':' +
+            String(Math.floor(s.start % 60)).padStart(2, '0') +
+            '] ' +
+            s.text,
         )
+        .join(md ? '\n\n' : '\n')
+      const body = section
+        ? m[format]
+        : md
+          ? [
+              '# ' + m.title,
+              '## Summary',
+              m.summary,
+              '## Notes',
+              m.notes,
+              '## Transcript',
+              transcript,
+            ].join('\n\n')
+          : transcript
+      await fs.promises.writeFile(out.filePath, body, { mode: 0o600 })
     },
     async addSource(type, value) {
       if (type === 'file') {
