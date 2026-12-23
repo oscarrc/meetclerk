@@ -1,0 +1,130 @@
+---
+import { existsSync } from 'node:fs'
+import Page from '../layouts/Page.astro'
+import Brand from '../components/Brand.astro'
+import Tour from '../components/Tour.astro'
+import { questions } from '../content'
+const file = '/downloads/Meetclerk-x64.AppImage'
+const download = process.env.DOWNLOAD_URL || (existsSync('public' + file) ? file : undefined)
+---
+
+<Page>
+  <header class="wrap">
+    <Brand />
+    <nav aria-label="Main">
+      <a href="#tour">Product tour</a>
+      <a href="#local">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="button small" href="#download">
+      Get Meetclerk <span aria-hidden="true">↗</span>
+    </a>
+  </header>
+  <main id="main">
+    <div class="intro">
+      <h1>
+        Meetings, <em>remembered.</em>
+      </h1>
+      <p>
+        Record, transcribe and search your meetings. <br />
+        Everything runs on your computer. No bot joins the call.
+      </p>
+      <div class="actions">
+        <a class="button" href={download || '#download'} download={!!download}>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+          </svg>
+          {download ? 'Download for Linux' : 'Get Meetclerk'}
+        </a>
+        <a class="watch" href="#tour" data-watch>
+          <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="9" stroke="currentColor" />
+            <path d="m8 6 6 4-6 4z" fill="currentColor" />
+          </svg>
+          Watch demo
+        </a>
+      </div>
+    </div>
+    <Tour />
+    <section class="local wrap" id="local">
+      <div>
+        <h2>
+          Your call.
+          <br />
+          <em>Your copy.</em>
+        </h2>
+        <img
+          class="recorder"
+          src="/media/recorder.webp"
+          width="830"
+          height="90"
+          loading="lazy"
+          alt="The floating recorder with pause, stop, live waveforms and elapsed time"
+        />
+      </div>
+      <div class="details">
+        <h3>Record on your terms</h3>
+        <p>
+          Start from a calendar event or use a shortcut. When the scheduled time is up, Meetclerk reminds
+          you and keeps recording until you stop.
+        </p>
+        <h3>Choose what stays</h3>
+        <p>
+          Save the recording for playback, keep just the text or discard the draft. Export your summary
+          and notes as Markdown.
+        </p>
+        <h3>Run your own models</h3>
+        <p>
+          Pick a Whisper model for transcription and Qwen for summaries. Once installed, both work
+          offline. No Meetclerk account required.
+        </p>
+      </div>
+    </section>
+    <section class="faq wrap" id="faq">
+      <h2>Questions</h2>
+      <div>
+        {questions.map(([question, answer]) => (
+          <details>
+            <summary>{question}</summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+    <section id="download">
+      <h2>
+        Remember the <em>details.</em>
+      </h2>
+      {download ? (
+        <>
+          <a class="button" download href={download}>
+            Download for Linux ↓
+          </a>
+          <p>Linux x64 · Unsigned AppImage · Prototype</p>
+        </>
+      ) : (
+        <>
+          <p>Linux prototype. A public download isn’t available here yet.</p>
+          <a class="button" href="#tour" data-watch>
+            Watch demo
+          </a>
+        </>
+      )}
+    </section>
+  </main>
+  <footer class="wrap">
+    <Brand />
+    <a href="#faq">FAQ</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</Page>

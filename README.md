@@ -22,7 +22,7 @@ Meetclerk runs on Tauri 2 and Rust. The TypeScript frontend built with React and
 | `crates/calendar` | iCalendar, Webcal, Google and Microsoft calendars |
 | `crates/transcribe` | Whisper transcription in an isolated worker |
 
-Cargo and pnpm share the repository root. Add the future landing page under `apps/web`. Each app owns its dependencies. Use `pnpm --filter meetclerk add <package>` for desktop UI dependencies. Commit both lockfiles.
+Cargo and pnpm share the repository root. The [Astro website](apps/web/README.md) lives in `apps/web`. Start it with `pnpm --filter @meetclerk/web dev`. Each app owns its dependencies. Use `pnpm --filter meetclerk add <package>` for desktop UI dependencies. Commit both lockfiles.
 
 `pnpm build` and `pnpm test` run across the workspace. `pnpm start` and `pnpm run package` target the desktop app. The packaging script stages the Rust executables, embeds the UI and copies the native installer to `release/`.
 

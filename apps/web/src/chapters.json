@@ -1,0 +1,33 @@
+{
+  "duration": 37.033,
+  "marks": {
+    "calendar": {
+      "at": 0,
+      "focus": 3.31
+    },
+    "recording": {
+      "at": 4.5,
+      "focus": 8.85
+    },
+    "timeline": {
+      "at": 12.8,
+      "focus": 13.66
+    },
+    "summary": {
+      "at": 16.2,
+      "focus": 18.2
+    },
+    "notes": {
+      "at": 20.4,
+      "focus": 25.6
+    },
+    "transcript": {
+      "at": 27.79,
+      "focus": 30.76
+    },
+    "search": {
+      "at": 32.23,
+      "focus": 35.37
+    }
+  }
+}

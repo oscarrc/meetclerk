@@ -1,0 +1,11 @@
+---
+import { chapters } from '../content'
+---
+
+<div class="chapters" role="group" aria-label="Tour chapters">
+  {chapters.map(({ label, name }) => (
+    <button type="button" data-chapter={name}>
+      {label}
+    </button>
+  ))}
+</div>

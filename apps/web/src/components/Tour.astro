@@ -1,0 +1,60 @@
+---
+import Chapters from './Chapters.astro'
+import { chapters } from '../content'
+---
+
+<section id="tour" aria-label="Meetclerk product tour">
+  <div class="stage">
+    <div class="screen">
+      <img
+        class="poster"
+        src="/media/today-1150.webp"
+        srcset="/media/today-1150.webp 1150w, /media/today-1840.webp 1840w"
+        sizes="(max-width: 760px) 100vw, 82vw"
+        fetchpriority="high"
+        width="1150"
+        height="790"
+        alt="Meetclerk Today with upcoming calendar events and recent recordings"
+      />
+      <video muted playsinline preload="none" aria-hidden="true"></video>
+    </div>
+    <Chapters />
+    <div class="captions">
+      {chapters.map((scene) => (
+        <article data-name={scene.name}>
+          <h2>{scene.title}</h2>
+          <p>{scene.copy}</p>
+          <img
+            width={scene.width}
+            height={scene.height}
+            loading="lazy"
+            src={'/media/' + scene.crop + '.webp'}
+            alt={scene.alt}
+          />
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+<dialog aria-label="Meetclerk walkthrough">
+  <form method="dialog">
+    <button aria-label="Close tour" autofocus>
+      ×
+    </button>
+  </form>
+  <video
+    controls
+    playsinline
+    preload="none"
+    aria-label="Meetclerk workflow from calendar recording to searching a transcript"
+    aria-describedby="description"
+  ></video>
+  <Chapters />
+  <p id="description">
+    Record the weekly sync from Calendar. Then open yesterday’s review in Timeline, check the summary,
+    edit notes and find the decision about a shortcut.
+  </p>
+</dialog>
+<script>
+  import '../scripts/tour'
+</script>
