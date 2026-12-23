@@ -79,15 +79,14 @@ async function run() {
         await w.getByText('Let everyone know you’re recording.').waitFor()
         await shot('reminder')
         const notice = w.getByRole('status').filter({ hasText: 'Let everyone know' })
-        const assertCorner = async () => {
-          const [right, bottom] = await notice.evaluate((element) => {
-            const rect = element.getBoundingClientRect()
-            return [innerWidth - rect.right, innerHeight - rect.bottom]
-          })
-          assert(right > 0 && right <= 24 && bottom <= 100)
+        const surface = (el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).boxShadow]
+        const expectedSurface = await notice.evaluate(surface)
+        const assertRecorderAlignment = async () => {
           const bar = await w.locator('.recorder').boundingBox()
           const rect = await notice.boundingBox()
           assert(rect.y + rect.height < bar.y)
+          assert.equal(rect.x + rect.width, bar.x + bar.width)
+          assert.deepEqual(expectedSurface, await w.locator('.recorder').evaluate(surface))
           const [buttons, wave, clock] = await w
             .locator('.recorder > *')
             .evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().toJSON()))
@@ -95,10 +94,10 @@ async function run() {
           for (const part of [buttons, wave, clock])
             assert(Math.abs(part.y + part.height / 2 - bar.y - bar.height / 2) < 1)
         }
-        await assertCorner()
+        await assertRecorderAlignment()
         await click('Compact recorder')
         await shot('compact-reminder')
-        await assertCorner()
+        await assertRecorderAlignment()
         await click('Expand')
         assert.equal(await notice.getByRole('button').count(), 2)
         const actions = await notice
@@ -125,6 +124,18 @@ async function run() {
         await speech
         await w.waitForTimeout(350)
         await click('Stop')
+        await w.getByRole('slider', { name: 'Playback position' }).waitFor()
+        const playback = w.locator('.player')
+        assert.deepEqual(await playback.evaluate(surface), expectedSurface)
+        await click('Play recording')
+        await w.waitForFunction(() => document.querySelector('audio').currentTime > 0.1)
+        await click('Pause playback')
+        await click('Forward 10 seconds')
+        assert(await w.locator('audio').evaluate((a) => a.currentTime >= 10))
+        await click('Back 10 seconds')
+        assert(await w.locator('audio').evaluate((a) => a.currentTime < 5))
+        await w.getByRole('slider', { name: 'Playback position' }).fill('9')
+        await w.waitForFunction(() => Math.abs(document.querySelector('audio').currentTime - 9) < 0.2)
         await shot('choice')
         await click('Keep audio')
         await w.getByText(/· Ready/).waitFor({ timeout: 30000 })
@@ -198,6 +209,7 @@ async function run() {
         console.log('Offline restart, search and playback passed')
       }
     } catch (e) {
+      if (w.isClosed()) throw e
       console.error((await w.locator('body').innerText()).slice(0, 1000))
       await shot('failure')
       throw e

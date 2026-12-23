@@ -154,9 +154,14 @@ function start() {
       fs.rmSync(audio(m.id), { force: true })
       lib.update(id, { audio: false, status: 'Notes only' })
     },
-    play(id) {
+    async play(id) {
       const m = lib.get(id)
-      if (m.audio) return require('node:url').pathToFileURL(file(m.id)).href
+      if (!m.audio || m.status === 'Recording') throw Error('Audio unavailable')
+      const path = file(m.id)
+      return {
+        url: require('node:url').pathToFileURL(path).href,
+        samples: await require('./waveform.cjs').waveform(path),
+      }
     },
     async export(id, format) {
       const m = lib.get(id),

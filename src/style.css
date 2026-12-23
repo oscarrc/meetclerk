@@ -350,10 +350,6 @@ textarea {
   letter-spacing: -0.03em;
   margin-bottom: 6px;
 }
-audio {
-  width: 100%;
-  margin: 24px 0 12px;
-}
 .tabs {
   display: flex;
   gap: 22px;
@@ -411,10 +407,19 @@ article {
   margin: 0 0 24px;
 }
 
-.content:has(.recorder) {
+.content:has(.audio-bar) {
   padding-bottom: 126px;
 }
-.recorder {
+.audio-bar,
+.recording-notice {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 6px 26px #0002,
+    0 1px 5px #0002;
+}
+.audio-bar {
+  anchor-name: --recorder;
   position: fixed;
   bottom: 22px;
   left: calc(50% + 112px);
@@ -424,22 +429,17 @@ article {
   align-items: center;
   gap: 16px;
   padding: 10px 20px 10px 12px;
-  background: var(--paper);
-  color: var(--ink);
   border-radius: 18px;
-  box-shadow:
-    0 6px 26px #0002,
-    0 1px 5px #0002;
   z-index: 6;
 }
-.recorder .line {
+.audio-bar .line {
   gap: 2px;
 }
 .recorder .stop svg {
   fill: var(--red);
   color: var(--red);
 }
-.recorder time {
+.audio-bar time {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -491,7 +491,7 @@ article {
   opacity: 0.83;
 }
 @media (max-width: 950px) {
-  .recorder,
+  .audio-bar,
   .source-warning {
     left: calc(50% + 95px);
   }
@@ -506,7 +506,7 @@ article {
   }
 }
 @media (max-width: 800px) {
-  .recorder {
+  .audio-bar {
     left: 50%;
     bottom: 8px;
     width: calc(100% - 16px);
@@ -522,7 +522,7 @@ article {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .recorder {
+  .audio-bar {
     animation: reveal 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes reveal {
@@ -549,8 +549,9 @@ article {
 
 .recording-notice {
   left: auto;
-  right: 22px;
-  bottom: 94px;
+  position-anchor: --recorder;
+  right: anchor(right);
+  bottom: calc(anchor(top) + 16px);
   transform: none;
   width: max-content;
   flex-direction: column;
@@ -558,14 +559,10 @@ article {
   font-size: 14px;
   padding: 16px 18px;
   gap: 12px;
-  box-shadow:
-    0 6px 28px #0003,
-    0 1px 5px #0001;
 }
 @media (max-width: 800px) {
   .recording-notice {
-    bottom: 70px;
-    right: 4px;
+    bottom: calc(anchor(top) + 6px);
     padding: 6px 10px;
     font-size: 12px;
     max-width: 98%;
@@ -574,4 +571,51 @@ article {
     max-height: calc(100vh - 70px);
     overflow: auto;
   }
+}
+
+.scrubber {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+.scrubber .signals {
+  opacity: 0.35;
+}
+.scrubber .played {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--progress)) 0 0);
+}
+.scrubber .played .signals {
+  opacity: 1;
+}
+.scrubber:after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 var(--progress);
+  width: 2px;
+  background: var(--ink);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.scrubber input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.scrubber:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.player time {
+  font-size: 13px;
+  gap: 5px;
+}
+.player time small {
+  font-weight: 450;
 }

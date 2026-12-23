@@ -20,7 +20,8 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react'
-import { B, Logo, call, date, time, day, duration } from './ui'
+import { Player } from './Player'
+import { B, Logo, date, time, day, duration } from './ui'
 import { Preferences } from './Preferences'
 import { useRecorder } from './Recorder'
 
@@ -65,18 +66,14 @@ function Month({ selected, select, items }) {
     </section>
   )
 }
-function Detail({ m, run, back, position }) {
+function Detail({ m, run, back, position, recording }) {
   const [discard, ask] = useState(false)
   const player = useRef(),
-    [src, setSrc] = useState(),
     [tab, setTab] = useState(position != null ? 'Transcript' : 'Summary'),
     [editing, setEditing] = useState(false),
     [draft, setDraft] = useState(''),
     [title, setTitle] = useState(m.title),
     [confirm, setConfirm] = useState(false)
-  useEffect(() => {
-    if (m.audio) call('play', m.id).then(setSrc)
-  }, [m.audio, m.id])
   function seek(t) {
     if (player.current) {
       player.current.currentTime = t
@@ -121,15 +118,8 @@ function Detail({ m, run, back, position }) {
           {date(m.start)} · {time(m.start)} · {duration(m.duration)} · {m.status}
         </p>
         {m.participants.length > 0 && <p>{m.participants.join(', ')}</p>}
-        {src && m.audio && (
-          <audio
-            controls
-            ref={player}
-            src={src}
-            onLoadedMetadata={() => {
-              if (position != null) player.current.currentTime = position
-            }}
-          />
+        {m.audio && !recording && (
+          <Player key={String(m.pending)} meeting={m} player={player} position={position} />
         )}
         {m.error && <p role="alert">{m.error}</p>}
       </section>
@@ -216,7 +206,12 @@ function Detail({ m, run, back, position }) {
             ) : tab === 'Transcript' ? (
               m.segments.length ? (
                 m.segments.map((s, i) => (
-                  <button className="segment" key={i} disabled={!m.audio} onClick={() => seek(s.start)}>
+                  <button
+                    className="segment"
+                    key={i}
+                    disabled={!m.audio || recording}
+                    onClick={() => seek(s.start)}
+                  >
                     <time>{duration(s.start)}</time>
                     {s.text}
                   </button>
@@ -231,7 +226,7 @@ function Detail({ m, run, back, position }) {
                     <button
                       key={i}
                       className="stamp"
-                      disabled={!m.audio}
+                      disabled={!m.audio || recording}
                       onClick={() => {
                         let [a, b] = s.slice(1, -1).split(':')
                         seek(60 * a + Number(b))
@@ -408,6 +403,7 @@ export function Library({ data, run, fail, query, setQuery, test }) {
               run={run}
               back={() => open(null)}
               position={detail.position}
+              recording={rec.busy}
             />
           ) : (
             <>
