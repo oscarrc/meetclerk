@@ -332,10 +332,15 @@ time {
 .wrap {
   flex-wrap: wrap;
 }
+.calendar-card {
+  background: var(--card);
+  padding: 16px 20px;
+  border-radius: 12px;
+}
 .month {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  margin: 12px 0;
+  margin: 12px 0 0;
 }
 .month > * {
   padding: 9px;
@@ -481,20 +486,8 @@ article {
 .prefs-pane h3 {
   margin-top: 10px;
 }
-.prefs-pane > button,
-.prefs-stack > button {
+.prefs-pane > button {
   align-self: flex-start;
-}
-.prefs-stack,
-.source {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.source {
-  padding: 14px;
-  background: var(--card);
-  border-radius: 12px;
 }
 .prefs .models {
   margin: 0;
@@ -825,10 +818,10 @@ article {
   transform: translateY(-50%);
   width: 310px;
   padding: 12px 14px;
-  background: var(--paper);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 8px 26px #0002;
+  box-shadow: 0 8px 26px light-dark(#0002, #0007);
   pointer-events: none;
 }
 .rail-preview strong,

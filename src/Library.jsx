@@ -34,7 +34,7 @@ function Month({ selected, select, items }) {
     select(new Date(first.getFullYear(), first.getMonth() + n, 1))
   }
   return (
-    <section>
+    <section className="calendar-card">
       <div className="line">
         <h3 className="grow">{first.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</h3>
         <B only icon={ChevronLeft} onClick={() => move(-1)}>

@@ -12,6 +12,12 @@ import {
 } from '@astryxdesign/core'
 import {
   X,
+  Languages,
+  FileText,
+  Link2,
+  KeyRound,
+  ShieldCheck,
+  Clock3,
   Bell,
   HardDrive,
   Keyboard,
@@ -40,6 +46,11 @@ const languages = options([
   ['ja', 'Japanese'],
   ['zh', 'Chinese'],
 ])
+const calendarFields = {
+  webcal: 'Private Webcal or HTTPS link',
+  google: 'Google desktop OAuth client JSON or ID',
+  microsoft: 'Microsoft desktop client ID',
+}
 const panels = [
   {
     label: 'Recording',
@@ -269,39 +280,60 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
           )}
           {panel === 'Calendars' && (
             <>
-              <div className="line">
-                <h3 className="grow">Connected calendars</h3>
-                <B icon={RefreshCw} onClick={() => run('refresh')}>
-                  Refresh
-                </B>
-              </div>
-              {!calendar.sources.length && <p>No calendars connected.</p>}
+              <h3>Connected calendars</h3>
+              <Card padding={0} className="prefs-box">
+                <Setting
+                  icon={CalendarDays}
+                  label={calendar.sources.length ? 'Calendar sync' : 'No calendars connected'}
+                  description={
+                    calendar.sources.length
+                      ? 'Check for updated events.'
+                      : 'Add a calendar below to see upcoming meetings.'
+                  }
+                >
+                  <B icon={RefreshCw} onClick={() => run('refresh')} disabled={!calendar.sources.length}>
+                    Refresh
+                  </B>
+                </Setting>
+              </Card>
               {calendar.sources.map((c) => (
-                <div key={c.id} className="source">
-                  <div className="line">
-                    <strong className="grow">{c.name}</strong>
+                <Card key={c.id} padding={0} className="prefs-box">
+                  <Setting
+                    icon={CalendarDays}
+                    label={c.name}
+                    description={[c.error, c.temporary && 'Session only. System keyring unavailable.']
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
                     <B only icon={Trash2} onClick={() => run('removeSource', c.id)}>
                       Disconnect
                     </B>
-                  </div>
-                  {c.error && <p>{c.error}</p>}
-                  {c.temporary && <p>Session only. System keyring unavailable.</p>}
-                  <Switch
-                    label="Automatically record when meetings start"
-                    value={s.auto.includes(c.id)}
-                    onChange={() => toggle('auto', c.id)}
-                  />
-                  <Switch
-                    label="Exclude this calendar from MCP"
-                    value={s.excluded.includes(c.id)}
-                    onChange={() => toggle('excluded', c.id)}
-                  />
-                </div>
+                  </Setting>
+                  <Setting icon={Mic} label="Automatically record when meetings start">
+                    <Switch
+                      label="Automatically record when meetings start"
+                      isLabelHidden
+                      value={s.auto.includes(c.id)}
+                      onChange={() => toggle('auto', c.id)}
+                    />
+                  </Setting>
+                  <Setting icon={ShieldCheck} label="Exclude this calendar from MCP">
+                    <Switch
+                      label="Exclude this calendar from MCP"
+                      isLabelHidden
+                      value={s.excluded.includes(c.id)}
+                      onChange={() => toggle('excluded', c.id)}
+                    />
+                  </Setting>
+                </Card>
               ))}
-              <Card className="prefs-box" padding={4}>
-                <div className="prefs-stack">
+              <h3>Add a calendar</h3>
+              <Card className="prefs-box" padding={0}>
+                <Setting icon={CalendarDays} label="Calendar source">
                   <Selector
                     label="Calendar source"
+                    isLabelHidden
+                    width={192}
                     value={type}
                     onChange={(v) => {
                       choose(v)
@@ -314,20 +346,30 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
                       ['microsoft', 'Outlook'],
                     ])}
                   />
-                  {type !== 'file' && (
+                </Setting>
+                {type !== 'file' && (
+                  <Setting icon={type === 'webcal' ? Link2 : KeyRound} label={calendarFields[type]}>
                     <TextInput
                       type="password"
-                      label={
-                        {
-                          webcal: 'Private Webcal or HTTPS link',
-                          google: 'Google desktop OAuth client JSON or ID',
-                          microsoft: 'Microsoft desktop client ID',
-                        }[type]
-                      }
+                      label={calendarFields[type]}
+                      isLabelHidden
+                      width={192}
                       value={value}
                       onChange={set}
                     />
-                  )}
+                  </Setting>
+                )}
+                <Setting
+                  icon={type === 'file' ? FileText : Plug}
+                  label={type === 'file' ? 'Import events' : 'Connect calendar'}
+                  description={
+                    type === 'file'
+                      ? 'Choose an .ics file from this device.'
+                      : type === 'webcal'
+                        ? 'Subscribe to updates from this link.'
+                        : 'Sign in through your browser.'
+                  }
+                >
                   <B
                     icon={Plus}
                     disabled={waiting || (type !== 'file' && !value.trim())}
@@ -335,7 +377,7 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
                   >
                     {waiting ? 'Connecting…' : type === 'file' ? 'Import calendar' : 'Connect'}
                   </B>
-                </div>
+                </Setting>
               </Card>
             </>
           )}
@@ -398,68 +440,118 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
                 <Models data={data} run={run} />
               </Card>
               <h3>Language</h3>
-              <Selector
-                label="Spoken language"
-                options={languages}
-                value={s.language}
-                onChange={(language) => config({ language })}
-              />
-              {s.summarizer.startsWith('qwen') && (
-                <Selector
-                  label="Overview language"
-                  options={languages}
-                  value={s.summaryLanguage || 'auto'}
-                  onChange={(summaryLanguage) => config({ summaryLanguage })}
-                />
-              )}
+              <Card className="prefs-box" padding={0}>
+                <Setting
+                  icon={Mic}
+                  label="Spoken language"
+                  description="Choose the language used in your meetings."
+                >
+                  <Selector
+                    label="Spoken language"
+                    isLabelHidden
+                    width={192}
+                    options={languages}
+                    value={s.language}
+                    onChange={(language) => config({ language })}
+                  />
+                </Setting>
+                {s.summarizer.startsWith('qwen') && (
+                  <Setting
+                    icon={Languages}
+                    label="Overview language"
+                    description="Automatic follows the language of the transcript."
+                  >
+                    <Selector
+                      label="Overview language"
+                      isLabelHidden
+                      width={192}
+                      options={languages}
+                      value={s.summaryLanguage || 'auto'}
+                      onChange={(summaryLanguage) => config({ summaryLanguage })}
+                    />
+                  </Setting>
+                )}
+              </Card>
             </>
           )}
           {panel === 'Assistant access' && (
             <>
-              <p>
-                {clients.length ? 'Read-only access enabled.' : 'Access is off.'} Clients can read
-                non-private meeting details, summaries and upcoming events. Summaries can quote speech.
-                External clients may send this content to cloud models.
-              </p>
-              {clients.map((c) => (
-                <div key={c.id} className="line">
-                  <strong className="grow">
-                    {c.name}
-                    {c.transcripts ? ' · Includes transcripts' : ''}
-                  </strong>
-                  <B onClick={() => run('revoke', c.id)}>Revoke</B>
-                </div>
-              ))}
-              <TextInput
-                label="Client name"
-                value={name}
-                onChange={(v) => {
-                  rename(v)
-                  copy(false)
-                }}
-              />
-              <Switch
-                label="Include transcript search and excerpts"
-                value={transcripts}
-                onChange={scope}
-              />
-              <B
-                disabled={!name.trim()}
-                icon={Copy}
-                onClick={async () => {
-                  await run('grant', name.trim(), transcripts)
-                  rename('')
-                  copy(true)
-                }}
-              >
-                Allow and copy configuration
-              </B>
-              {copied && <p>Paste into your client's MCP settings. Keep the access token private.</p>}
-              {activity.map((a, i) => (
-                <small key={i}>
-                  {date(a.at)} · {time(a.at)} · {a.client} · {a.tool}
-                </small>
-              ))}
+              <h3>Client access</h3>
+              <Card className="prefs-box" padding={0}>
+                <Setting
+                  icon={ShieldCheck}
+                  label={clients.length ? 'Read-only access enabled' : 'Access is off'}
+                  description="Clients can read non-private meeting details, summaries and upcoming events. Summaries can quote speech. External clients may send this content to cloud models."
+                />
+                {clients.map((c) => (
+                  <Setting
+                    key={c.id}
+                    icon={Plug}
+                    label={c.name}
+                    description={c.transcripts ? 'Includes transcripts' : 'Transcripts excluded'}
+                  >
+                    <B onClick={() => run('revoke', c.id)}>Revoke</B>
+                  </Setting>
+                ))}
+              </Card>
+              <h3>Add a client</h3>
+              <Card className="prefs-box" padding={0}>
+                <Setting icon={Plug} label="Client name">
+                  <TextInput
+                    label="Client name"
+                    isLabelHidden
+                    width={192}
+                    value={name}
+                    onChange={(v) => {
+                      rename(v)
+                      copy(false)
+                    }}
+                  />
+                </Setting>
+                <Setting icon={FileText} label="Include transcript search and excerpts">
+                  <Switch
+                    label="Include transcript search and excerpts"
+                    isLabelHidden
+                    value={transcripts}
+                    onChange={scope}
+                  />
+                </Setting>
+                <Setting
+                  icon={KeyRound}
+                  label="MCP configuration"
+                  description={
+                    copied
+                      ? "Paste into your client's MCP settings. Keep the access token private."
+                      : 'Keep the access token private.'
+                  }
+                >
+                  <B
+                    disabled={!name.trim()}
+                    icon={Copy}
+                    onClick={async () => {
+                      await run('grant', name.trim(), transcripts)
+                      rename('')
+                      copy(true)
+                    }}
+                  >
+                    Allow and copy configuration
+                  </B>
+                </Setting>
+              </Card>
+              {activity.length > 0 && (
+                <>
+                  <h3>Recent activity</h3>
+                  <Card className="prefs-box" padding={0}>
+                    {activity.map((a, i) => (
+                      <Setting key={i} icon={Clock3} label={a.client} description={a.tool}>
+                        <small>
+                          {date(a.at)} · {time(a.at)}
+                        </small>
+                      </Setting>
+                    ))}
+                  </Card>
+                </>
+              )}
             </>
           )}
         </div>
