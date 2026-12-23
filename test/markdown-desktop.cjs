@@ -123,7 +123,29 @@ async function test() {
     }
     await w.getByRole('button', { name: 'Download' }).hover()
     await click('Download')
+    const checkSurface = async () => {
+      const style = (el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderRadius]
+      const menu = w.getByRole('menu')
+      const button = w.getByRole('button', { name: 'Download' })
+      assert.deepEqual(await menu.evaluate(style), await button.evaluate(style))
+      const label = menu.getByText('Full meeting', { exact: true })
+      assert.equal(
+        await label.evaluate((el) => getComputedStyle(el).color),
+        await button.evaluate((el) => getComputedStyle(el).color),
+      )
+    }
+    const items = w.getByRole('menuitem')
+    await items.nth(2).hover()
+    assert.deepEqual(
+      (await items.allInnerTexts()).map((s) => s.split('\n')[0]),
+      ['Full meeting', 'Summary', 'Transcript', 'Notes', 'Recording'],
+    )
     await shot('download-menu')
+    await checkSurface()
+    await w.emulateMedia({ colorScheme: 'dark' })
+    await shot('download-dark')
+    await checkSurface()
+    await w.emulateMedia({ colorScheme: 'light' })
     await w.keyboard.press('Escape')
     await download('Full meeting')
     await w.waitForTimeout(300)

@@ -83,12 +83,13 @@ function DownloadMenu({ meeting, run }) {
   const options = [
     ['md', 'Full meeting', 'MD', FileText],
     ['summary', 'Summary', 'MD', FileText],
-    ['notes', 'Notes', 'MD', SquarePen],
     ['txt', 'Transcript', 'TXT', FileText],
+    ['notes', 'Notes', 'MD', SquarePen],
   ]
   if (meeting.audio) options.push(['wav', 'Recording', 'WAV', AudioLines])
   return (
     <DropdownMenu
+      className="download-menu"
       alignment="end"
       menuWidth={230}
       renderTrigger={(props) => <ExpandingButton {...props} glyph={Download} label="Download" />}
