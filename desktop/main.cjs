@@ -28,6 +28,18 @@ if (process.argv.includes('--mcp'))
 else if (!app.requestSingleInstanceLock()) app.quit()
 else app.whenReady().then(start)
 
+function displayMeeting(m) {
+  if (/^(Decisions|Action items|Open questions|Highlights)\n• \[\d+:\d\d\]/m.test(m.summary)) {
+    m.summary = m.summary
+      .replace(
+        /^(AI overview|Decisions|Action items|Open questions|Highlights)\n(?=(?:• )?\[\d+:\d\d\])/gm,
+        '### $1\n\n',
+      )
+      .replace(/^• (?=\[\d+:\d\d\])/gm, '- ')
+  }
+  return m
+}
+
 function start() {
   const win = new BrowserWindow({
     width: 1150,
@@ -91,7 +103,7 @@ function start() {
   const actions = {
     async state(query = '') {
       return {
-        meetings: lib.list(query),
+        meetings: lib.list(query).map(displayMeeting),
         recordedEvents: lib.recordedEvents(),
         memory: Math.round(require('node:os').totalmem() / 2 ** 30),
         settings: lib.settings(),
@@ -144,6 +156,7 @@ function start() {
         summary: summary ?? m.summary,
         private: privacy ?? m.private,
       })
+      return true
     },
     retry(id) {
       void processMeeting(id)
@@ -163,8 +176,20 @@ function start() {
         samples: await require('./waveform.cjs').waveform(path),
       }
     },
+    async openLink(href) {
+      const url = URL.parse(href)
+      if (!url || !['https:', 'http:'].includes(url.protocol)) return
+      const { response } = await dialog.showMessageBox(win, {
+        message: 'Open link in your browser?',
+        detail: url.href,
+        buttons: ['Cancel', 'Open link'],
+        defaultId: 0,
+        cancelId: 0,
+      })
+      if (response === 1) await shell.openExternal(url.href)
+    },
     async export(id, format) {
-      const m = lib.get(id),
+      const m = displayMeeting(lib.get(id)),
         md = format === 'md'
       const out = await dialog.showSaveDialog(win, {
         defaultPath: m.title.replace(/[^\p{L}\p{N} -]/gu, '_') + '.' + format,
@@ -172,7 +197,15 @@ function start() {
       if (!out.canceled)
         fs.writeFileSync(
           out.filePath,
-          (md ? '# ' + m.title + '\n\n' + m.summary + '\n\n' + m.notes + '\n\n## Transcript\n\n' : '') +
+          (md
+            ? '# ' +
+              m.title +
+              '\n\n## Summary\n\n' +
+              m.summary +
+              '\n\n## Notes\n\n' +
+              m.notes +
+              '\n\n## Transcript\n\n'
+            : '') +
             m.segments
               .map(
                 (s) =>
@@ -183,7 +216,7 @@ function start() {
                   '] ' +
                   s.text,
               )
-              .join('\n'),
+              .join(md ? '\n\n' : '\n'),
           { mode: 0o600 },
         )
     },

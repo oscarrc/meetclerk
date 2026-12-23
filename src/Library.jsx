@@ -20,6 +20,7 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react'
+import { MeetingMarkdown, MarkdownEditor } from './MeetingMarkdown'
 import { Player } from './Player'
 import { B, Logo, date, time, day, duration } from './ui'
 import { Preferences } from './Preferences'
@@ -71,7 +72,6 @@ function Detail({ m, run, back, position, recording }) {
   const player = useRef(),
     [tab, setTab] = useState(position != null ? 'Transcript' : 'Summary'),
     [editing, setEditing] = useState(false),
-    [draft, setDraft] = useState(''),
     [title, setTitle] = useState(m.title),
     [confirm, setConfirm] = useState(false)
   function seek(t) {
@@ -80,10 +80,8 @@ function Detail({ m, run, back, position, recording }) {
       player.current.play().catch(() => {})
     }
   }
-  function edit() {
-    setDraft(tab === 'Notes' ? m.notes : m.summary)
-    setEditing(true)
-  }
+  const field = tab.toLowerCase()
+  const seekText = m.audio && !recording ? seek : undefined
   return (
     <>
       <div className="line">
@@ -175,34 +173,22 @@ function Detail({ m, run, back, position, recording }) {
             ))}
             <span className="grow" />
             {tab !== 'Transcript' && !editing && m.status !== 'Processing' && (
-              <B icon={SquarePen} variant="ghost" onClick={edit}>
+              <B icon={SquarePen} variant="ghost" onClick={() => setEditing(true)}>
                 Edit
               </B>
             )}
           </div>
           <article>
             {editing ? (
-              <>
-                <textarea
-                  autoFocus
-                  aria-label={tab}
-                  rows={10}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                />
-                <div className="line">
-                  <B
-                    primary
-                    onClick={() => {
-                      run('edit', m.id, { [tab.toLowerCase()]: draft })
-                      setEditing(false)
-                    }}
-                  >
-                    Save
-                  </B>
-                  <B onClick={() => setEditing(false)}>Cancel</B>
-                </div>
-              </>
+              <MarkdownEditor
+                tab={tab}
+                initial={m[field]}
+                seek={seekText}
+                cancel={() => setEditing(false)}
+                save={async (value) => {
+                  if (await run('edit', m.id, { [field]: value })) setEditing(false)
+                }}
+              />
             ) : tab === 'Transcript' ? (
               m.segments.length ? (
                 m.segments.map((s, i) => (
@@ -219,34 +205,16 @@ function Detail({ m, run, back, position, recording }) {
               ) : (
                 <p>No transcript yet.</p>
               )
-            ) : tab === 'Summary' ? (
-              m.summary ? (
-                m.summary.split(/(\[\d+:\d\d\])/).map((s, i) =>
-                  /^\[\d+:\d\d\]$/.test(s) ? (
-                    <button
-                      key={i}
-                      className="stamp"
-                      disabled={!m.audio || recording}
-                      onClick={() => {
-                        let [a, b] = s.slice(1, -1).split(':')
-                        seek(60 * a + Number(b))
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ) : (
-                    s
-                  ),
-                )
-              ) : (
-                <p>
-                  {m.status === 'Processing'
-                    ? 'Processing on this device…'
-                    : 'No summary yet. Choose an installed model in Settings or add your own summary.'}
-                </p>
-              )
+            ) : m[field] ? (
+              <MeetingMarkdown text={m[field]} seek={seekText} />
+            ) : tab === 'Notes' ? (
+              <p>Add notes about this conversation.</p>
             ) : (
-              m.notes || <p>Add notes about this conversation.</p>
+              <p>
+                {m.status === 'Processing'
+                  ? 'Processing on this device…'
+                  : 'No summary yet. Choose an installed model in Settings or add your own summary.'}
+              </p>
             )}
           </article>
           <div className="line wrap">

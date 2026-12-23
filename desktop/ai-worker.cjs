@@ -110,7 +110,7 @@ function excerpts(segments) {
         { length: count },
         (_, i) => items[Math.round((i * (items.length - 1)) / Math.max(1, count - 1))],
       )
-      return [label, ...selected.map((item) => '• ' + evidence(item))].join('\n')
+      return ['### ' + label, '', ...selected.map((item) => '- ' + evidence(item))].join('\n')
     })
     .join('\n\n')
 }
@@ -160,7 +160,7 @@ async function summarize(segments, { llamaPath, summaryLanguage }) {
       batch += line
     }
     if (batch) await flush()
-    return ['AI overview', ...notes, '', excerpts(segments)].join('\n')
+    return ['### AI overview', ...notes, excerpts(segments)].join('\n\n')
   } finally {
     await ctx.release()
   }

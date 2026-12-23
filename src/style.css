@@ -333,8 +333,7 @@ time {
   background: currentColor;
   border-radius: 50%;
 }
-.title,
-textarea {
+.title {
   width: 100%;
   color: var(--ink);
   background: transparent;
@@ -342,7 +341,6 @@ textarea {
   border: 1px solid var(--line);
   padding: 12px;
   border-radius: 8px;
-  resize: vertical;
 }
 .title {
   border: none;
@@ -369,7 +367,6 @@ textarea {
   box-shadow: inset 0 -2px var(--ink);
 }
 article {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 22px 0 40px;
   line-height: 1.75;
@@ -619,4 +616,26 @@ article {
 }
 .player time small {
   font-weight: 450;
+}
+
+.meeting-markdown {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.meeting-markdown p {
+  color: inherit;
+}
+.markdown-editor {
+  display: grid;
+  gap: 14px;
+}
+.markdown-editor textarea {
+  font:
+    14px/1.65 ui-monospace,
+    monospace;
+  resize: vertical;
+  max-height: clamp(140px, calc(100vh - 440px), 55vh);
+}
+.markdown-editor .meeting-markdown {
+  min-height: 180px;
 }

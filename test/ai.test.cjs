@@ -19,9 +19,9 @@ test('extracts evidence with distinct decisions, tasks and questions', () => {
     { start: 63.5, text: 'Elena will book the room.' },
     { start: 90, text: 'How much is it?' },
   ])
-  assert.match(summary, /Decisions\n• \[0:05\] We agreed on Thursday\./)
-  assert.match(summary, /Action items\n• \[1:03\] Elena will book the room\./)
-  assert.match(summary, /Open questions\n• \[1:30\] How much is it\?/)
+  assert.match(summary, /### Decisions\n\n- \[0:05\] We agreed on Thursday\./)
+  assert.match(summary, /### Action items\n\n- \[1:03\] Elena will book the room\./)
+  assert.match(summary, /### Open questions\n\n- \[1:30\] How much is it\?/)
   assert.equal(excerpts([]), 'No speech detected.')
 })
 
@@ -127,8 +127,8 @@ test(
     assert.match(segments.map((s) => s.text).join(' '), /country/i)
     assert.ok(segments.every((s) => s.start >= 0 && s.end > s.start && s.end <= 11))
     assert.match(summary, /country|America/i)
-    assert.match(summary, /Highlights\n• \[0:0\d\]/)
-    if (mode?.startsWith('qwen')) assert.match(summary, /^AI overview\n\[0:0\d\] .+/)
+    assert.match(summary, /### Highlights\n\n- \[0:0\d\]/)
+    if (mode?.startsWith('qwen')) assert.match(summary, /^### AI overview\n\n\[0:0\d\] .+/)
     await offline.remove('tiny')
     await assert.rejects(offline.process(wavPath), /Download/)
   },
