@@ -15,7 +15,8 @@ const installers = [
   { name: 'Linux', icon: faLinux.icon, type: 'x64 · AppImage', ext: '.AppImage' },
 ].map((platform) => {
   const url = release.assets.find(
-    (asset) => asset.startsWith(releases + '/download/') && asset.endsWith(platform.ext),
+    (asset) =>
+      asset.startsWith(releases + '/download/' + release.version + '/') && asset.endsWith(platform.ext),
   )
   return { ...platform, url }
 })

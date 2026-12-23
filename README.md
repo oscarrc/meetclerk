@@ -118,6 +118,8 @@ The audio harness uses a private PipeWire server with virtual microphone and sys
 
 ## Release workflow
 
-A push to `main` builds the [Astro website](apps/web/README.md) and deploys it to GitHub Pages. Publishing or editing a release refreshes its download links. Only version tags such as `v0.0.1` run the [native installer builds](.github/workflows/desktop.yml) on Linux, Windows and macOS.
+Only version tags such as `v0.0.1` run the [native installer builds](.github/workflows/desktop.yml) on Linux, Windows and macOS. Match the tag to the desktop version and attach all three installers to the draft before publishing.
+
+Every push to `main` and every full release builds the [Astro website](apps/web/README.md) from `main`. GitHub Pages only accepts deployments from that branch. The build uses the tag and installer URLs from GitHub’s latest full release.
 
 See the [product requirements](PRD.md) for the original scope. To report a problem, [open an issue](https://github.com/oscarrc/meetclerk/issues) with your OS, app version and steps to reproduce it. Please leave out private recordings, transcripts, calendar URLs and access tokens.

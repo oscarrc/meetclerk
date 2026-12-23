@@ -2,6 +2,8 @@ name: Website
 on:
   push:
     branches: [main]
+  release:
+    types: [released]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +16,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Pages build on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,13 +43,12 @@ jobs:
         run: |
           npm install --global "$(node -p "require('./package.json').packageManager")"
           pnpm install --frozen-lockfile --filter @meetclerk/web
-      - name: Read published installers including beta releases
+      - name: Get the latest release tag and installer URLs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          release=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
-            jq -c '[.[] | select(.draft == false)] | max_by(.published_at) |
-              {version: .tag_name, assets: [.assets[]? | .browser_download_url]}')
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" |
+            jq -c '{version: .tag_name, assets: [.assets[] | select(.state == "uploaded") | .browser_download_url]}')
           echo "MEETCLERK_RELEASE=$release" >> "$GITHUB_ENV"
       - name: Build website
         env:
