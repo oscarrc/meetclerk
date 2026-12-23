@@ -19,7 +19,7 @@ Run `npm run package` on each target OS to build the Linux AppImage, macOS DMG o
 
 1. Choose separate transcription and summary models or skip setup. Downloads come from Hugging Face. Meetclerk verifies each file against a pinned checksum. Settings also accepts the exact model files listed in `desktop/ai.cjs`.
 2. Run a private audio test and listen to both sides. The microphone is on the left channel and system playback is on the right. All system sounds can be captured. Tell everyone before starting.
-3. Choose Record next to an event or start an unscheduled recording. The global shortcut is Ctrl+Shift+R on Linux and Windows or Command+Shift+R on macOS, when supported by the desktop.
+3. Choose Record next to an event or start an unscheduled recording. The default global shortcut is Ctrl+Shift+R on Linux and Windows or Command+Shift+R on macOS, when supported by the desktop. To change it, open Settings → Recording, click the shortcut beside Quick recording and press a new combination. Escape cancels the change.
 4. Closing the window hides it in the tray. Scheduled end reminders never stop capture. To quit, use the tray menu. Quitting while recording requires confirmation and leaves a recoverable draft.
 5. On Stop, replay the draft. Keep audio saves the WAV and starts processing. Keep text only removes the temporary WAV after a transcript and summary are saved. If processing fails, the draft remains available for retry. Discard requires confirmation. Drafts remain on disk until you choose.
 6. Search for a phrase to open the matching segment. Select a timestamp for playback. Edit the title, summary or notes, export Markdown or text, or remove audio separately.

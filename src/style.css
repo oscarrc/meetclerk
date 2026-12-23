@@ -1,9 +1,10 @@
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#fff, #181818);
+  --paper: light-dark(#f5f5f4, #262626);
+  --card: light-dark(#fff, #1b1b1b);
   --ink: light-dark(#202120, #f3f3f1);
   --muted: light-dark(#636560, #adada9);
-  --wash: light-dark(#f5f5f3, #202120);
+  --wash: light-dark(#efefed, #303030);
   --line: light-dark(#e6e6e3, #353634);
   --hover: light-dark(#eaeae7, #323331);
   --red: light-dark(#c63730, #ff786e);
@@ -44,18 +45,18 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 36px;
+  font-size: 26px;
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.13;
 }
 h2 {
-  font-size: 24px;
+  font-size: 20px;
   letter-spacing: -0.035em;
   font-weight: 610;
 }
 h3 {
-  font-size: 16px;
+  font-size: 14px;
   letter-spacing: -0.02em;
   font-weight: 610;
 }
@@ -73,7 +74,7 @@ small {
   gap: 10px;
 }
 .brand {
-  font-size: 20px;
+  font-size: 17px;
   letter-spacing: -0.04em;
   font-weight: 660;
 }
@@ -94,7 +95,7 @@ small {
   justify-content: space-between;
 }
 .cover h1 {
-  font-size: clamp(36px, 4vw, 60px);
+  font-size: clamp(30px, 3.5vw, 46px);
   margin: 18px 0;
 }
 .cover p {
@@ -157,7 +158,6 @@ small {
   padding: 30px 16px 24px;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--line);
 }
 aside .brand {
   margin: 0 10px 32px;
@@ -267,19 +267,21 @@ section,
   min-height: 36px;
 }
 .row {
-  border-top: 1px solid var(--line);
+  background: var(--card);
   min-height: 77px;
   width: 100%;
   padding: 12px 14px;
-  border-inline: 1px solid var(--line);
+
   gap: 18px;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
 }
 .row:not(.row + .row) {
   border-top-left-radius: 12px;
   border-top-right-radius: 12px;
 }
 .row:not(:has(+ .row)) {
-  border-bottom: 1px solid var(--line);
   border-bottom-left-radius: 12px;
   border-bottom-right-radius: 12px;
 }
@@ -321,7 +323,7 @@ time {
 .empty {
   padding: 24px;
   gap: 18px;
-  border: 1px solid var(--line);
+  background: var(--card);
   border-radius: 12px;
 }
 .empty p {
@@ -369,7 +371,7 @@ time {
 .title {
   border: none;
   padding: 0;
-  font-size: 30px;
+  font-size: 23px;
   font-weight: 600;
   letter-spacing: -0.03em;
   margin-bottom: 6px;
@@ -423,11 +425,11 @@ article {
   height: 100%;
   background: var(--paper);
   padding: 16px 12px;
-  border-right: 1px solid var(--line);
 }
 .prefs .prefs-box {
-  background: var(--paper);
-  border: 1px solid var(--line);
+  background: var(--card);
+  border: 0;
+  box-shadow: none;
 }
 .prefs-nav h1 {
   padding: 4px 8px 10px;
@@ -466,9 +468,18 @@ article {
 .prefs-heading p {
   margin-top: 5px;
 }
+.prefs-heading h2 {
+  font-size: 20px;
+}
+.prefs-pane h3,
+.heading h3,
+.group {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 550;
+}
 .prefs-pane h3 {
   margin-top: 10px;
-  font-size: 15px;
 }
 .prefs-pane > button,
 .prefs-stack > button {
@@ -482,7 +493,7 @@ article {
 }
 .source {
   padding: 14px;
-  border: 1px solid var(--line);
+  background: var(--card);
   border-radius: 12px;
 }
 .prefs .models {
@@ -491,7 +502,7 @@ article {
 .setting {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 10px;
   padding: 16px;
   flex-wrap: wrap;
 }
@@ -499,16 +510,22 @@ article {
   font-weight: 560;
 }
 .setting .grow {
-  min-width: 182px;
+  min-width: 138px;
 }
 .setting p {
-  font-size: 13px;
+  font-size: 12px;
   margin-top: 3px;
 }
 .setting + .setting {
   border-top: 1px solid var(--line);
 }
-.setting kbd {
+.setting > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.setting .shortcut {
+  color: var(--ink);
+  min-height: 32px;
   font:
     12px 'Inter Variable',
     sans-serif;
@@ -836,4 +853,10 @@ article {
   .timeline-rail i {
     transition: none;
   }
+}
+.notes-editor [contenteditable]:focus-visible {
+  outline: none;
+}
+.notes-editor [contenteditable] p {
+  color: inherit;
 }

@@ -17,6 +17,12 @@ const { openLibrary } = require('./library.cjs')
 const { createAI } = require('./ai.cjs')
 const { createCalendar } = require('./calendar.cjs')
 const { installCapture } = require('./capture.cjs')
+if (
+  process.platform === 'linux' &&
+  process.env.XDG_SESSION_TYPE === 'wayland' &&
+  !process.argv.includes('--ozone-platform=headless')
+)
+  app.commandLine.appendSwitch('enable-features', 'GlobalShortcutsPortal')
 const dir = app.getPath('userData')
 if (process.argv.includes('--mcp'))
   require('./mcp.cjs')
@@ -100,13 +106,27 @@ function start() {
     })
     return r.filePaths[0]
   }
+  const shortcut = require('./shortcut.cjs').recordingShortcut(globalShortcut, lib, () => {
+    win.show()
+    send('shortcut')
+  })
+  win.on('blur', () => globalShortcut.setSuspended(false))
+  win.webContents.on('render-process-gone', () => globalShortcut.setSuspended(false))
   const actions = {
+    captureShortcut(enabled) {
+      globalShortcut.setSuspended(enabled && win.isFocused())
+    },
+    changeShortcut(value) {
+      globalShortcut.setSuspended(false)
+      shortcut.bind(value)
+      return true
+    },
     async state(query = '') {
       return {
         meetings: lib.list(query).map(displayMeeting),
         recordedEvents: lib.recordedEvents(),
         memory: Math.round(require('node:os').totalmem() / 2 ** 30),
-        settings: lib.settings(),
+        settings: { ...lib.settings(), ...shortcut.state() },
         models: await ai.models(),
         calendar: await cal.list(),
         clients: lib.clients(),
@@ -289,10 +309,6 @@ function start() {
     win.reload()
   })
   app.on('second-instance', () => win.show())
-  globalShortcut.register('CommandOrControl+Shift+R', () => {
-    win.show()
-    send('shortcut')
-  })
   win.loadFile(join(__dirname, '../dist/index.html'))
   const refresh = () =>
     cal

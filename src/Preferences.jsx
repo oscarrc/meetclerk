@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   Dialog,
   SideNav,
@@ -12,6 +12,11 @@ import {
 } from '@astryxdesign/core'
 import {
   X,
+  Bell,
+  HardDrive,
+  Keyboard,
+  AudioLines,
+  RotateCcw,
   Search,
   CalendarDays,
   BrainCircuit,
@@ -22,7 +27,7 @@ import {
   Trash2,
   Copy,
 } from 'lucide-react'
-import { B, Models, date, time } from './ui'
+import { call, B, Models, date, time } from './ui'
 const options = (rows) => rows.map(([value, label]) => ({ value, label }))
 const languages = options([
   ['auto', 'Automatic'],
@@ -65,15 +70,92 @@ const panels = [
     keywords: 'MCP permissions activity token revoke',
   },
 ]
-function Setting({ label, description, children }) {
+function Setting({ icon: Icon, label, description, children }) {
   return (
     <div className="setting">
+      <Icon size={16} aria-hidden="true" />
       <div className="grow">
         <strong>{label}</strong>
         {description && <p>{description}</p>}
       </div>
       {children}
     </div>
+  )
+}
+function Shortcut({ settings, run, clearError }) {
+  const [listening, listen] = useState(false)
+  const [hint, setHint] = useState('')
+  const mac = window.capture.platform === 'darwin'
+  const label = settings.shortcut
+    .replace('CommandOrControl', mac ? '⌘' : 'Ctrl')
+    .split('+')
+    .join(' + ')
+  useEffect(() => {
+    if (!listening) return
+    void call('captureShortcut', true)
+    return () => {
+      void call('captureShortcut', false)
+    }
+  }, [listening])
+  function apply(value) {
+    listen(false)
+    clearError()
+    void run('changeShortcut', value)
+  }
+  function capture(e) {
+    if (!listening || e.key === 'Tab') return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.key === 'Escape') return listen(false)
+    if (e.repeat || ['Control', 'Meta', 'Alt', 'Shift'].includes(e.key)) return
+    const primary = mac ? e.metaKey : e.ctrlKey
+    const key = e.code.replace(/^(Key|Digit)/, '')
+    if (
+      (mac ? e.ctrlKey : e.metaKey) ||
+      (!primary && !e.altKey) ||
+      !/^([A-Z0-9]|F([1-9]|1[0-2]))$/.test(key)
+    ) {
+      setHint('Use ' + (mac ? '⌘' : 'Ctrl') + ' or Alt with a letter, number or F1–F12.')
+      return
+    }
+    apply(
+      [primary && 'CommandOrControl', e.altKey && 'Alt', e.shiftKey && 'Shift', key]
+        .filter(Boolean)
+        .join('+'),
+    )
+  }
+  return (
+    <Setting
+      icon={Keyboard}
+      label="Quick recording"
+      description={
+        listening
+          ? hint
+          : settings.shortcutAvailable
+            ? 'Start recording from any app.'
+            : 'Shortcut unavailable. Choose another combination.'
+      }
+    >
+      <div className="line">
+        <button
+          className="shortcut"
+          aria-label="Change quick recording shortcut"
+          onClick={() => {
+            setHint('Press a combination or Esc to cancel.')
+            listen(!listening)
+          }}
+          onKeyDown={capture}
+          onBlur={() => listen(false)}
+        >
+          {listening ? 'Press keys…' : label}
+        </button>
+        {settings.shortcut !== settings.defaultShortcut && (
+          <B only size="sm" icon={RotateCcw} onClick={() => apply(settings.defaultShortcut)}>
+            Reset shortcut
+          </B>
+        )}
+      </div>
+    </Setting>
   )
 }
 export function Preferences({ data, run, test, busy, initial, close, error, clearError }) {
@@ -262,6 +344,7 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
               <h3>Capture</h3>
               <Card padding={0} className="prefs-box">
                 <Setting
+                  icon={AudioLines}
                   label="Audio test"
                   description="Check the microphone and system playback in a private recording."
                 >
@@ -270,6 +353,7 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
                   </B>
                 </Setting>
                 <Setting
+                  icon={Bell}
                   label="Recording reminder"
                   description="Show a reminder to tell participants when recording starts."
                 >
@@ -280,13 +364,12 @@ export function Preferences({ data, run, test, busy, initial, close, error, clea
                     onChange={(v) => config({ hideRecordingNotice: !v })}
                   />
                 </Setting>
-                <Setting label="Quick recording" description="Start recording from any app.">
-                  <kbd>{window.capture.platform === 'darwin' ? '⌘' : 'Ctrl'} + Shift + R</kbd>
-                </Setting>
+                <Shortcut settings={s} run={run} clearError={clearError} />
               </Card>
               <h3>Storage</h3>
               <Card padding={0} className="prefs-box">
                 <Setting
+                  icon={HardDrive}
                   label="Keep audio"
                   description="Remove older audio on startup after successful processing. Text and unsaved drafts stay on this device."
                 >

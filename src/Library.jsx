@@ -268,6 +268,7 @@ export function Library({ data, run, fail, query, setQuery, test, error, clearEr
   useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 1000)
     function key(e) {
+      if (e.defaultPrevented || e.target.isContentEditable || e.target.closest?.('.notes-editor')) return
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
         const field = document.querySelector('.prefs .search input')

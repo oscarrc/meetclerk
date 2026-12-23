@@ -10,13 +10,18 @@ const dir = fs.mkdtempSync(join(tmpdir(), 'meetclerk-md-'))
 async function test() {
   const lib = openLibrary(dir)
   lib.configure({ onboarded: true })
+  const blank = lib.begin({ title: 'Fresh notes' })
+  lib.update(blank.id, { status: 'Ready', start: Date.now() - 60000, audio: false, pending: false })
   const { id } = lib.begin({ title: 'Weekly planning' })
   const segments = [
     { start: 2, end: 4, text: 'We agreed to launch on Thursday.' },
     { start: 5, end: 7, text: 'Maya will share the release notes.' },
     { start: 8, end: 10, text: 'Who will review the Spanish translation?' },
   ]
+  const initialNotes =
+    '## Release checklist\n\n**Target:** Thursday · [0:02]\n\n- Review the *Spanish* translation\n- Publish the `v1.0` release notes\n\n> Confirm the rollout with support.'
   lib.update(id, {
+    notes: initialNotes,
     status: 'Ready',
     duration: 11,
     pending: false,
@@ -75,14 +80,21 @@ async function test() {
     await w.getByText('Owner:', { exact: true }).waitFor()
     await click('Notes')
     await click('Edit')
-    notes =
-      '## Release checklist\n\n**Target:** Thursday · [0:02]\n\n- Review the *Spanish* translation\n- Publish the `v1.0` release notes\n\n> Confirm the rollout with support.'
-    await input.fill(notes)
+    const editor = w.locator('.notes-editor [contenteditable=true]')
+    await editor.locator('h2').waitFor()
+    await editor.click()
+    await w.keyboard.press('Control+End')
+    await w.keyboard.type(' ')
+    await click('Bold')
+    await w.keyboard.type('Maya')
+    notes = initialNotes + ' **Maya**'
     await shot('markdown-write')
     await click('Preview')
+    await w.locator('.meeting-markdown blockquote strong').filter({ hasText: 'Maya' }).waitFor()
+    assert(await editor.isHidden())
     await shot('markdown-preview')
     await click('Write')
-    assert.equal(await input.inputValue(), notes)
+    await editor.getByText('Maya', { exact: true }).waitFor()
     await click('Save')
     await w.locator('.meeting-markdown blockquote').waitFor()
     await shot('markdown-notes')
@@ -96,6 +108,19 @@ async function test() {
     await w.waitForTimeout(300)
     const exported = fs.readFileSync(join(dir, 'export.md'), 'utf8')
     assert(exported.includes(notes) && exported.includes(summary))
+    await click('Back')
+    await w.getByText('Fresh notes', { exact: true }).click()
+    await click('Notes')
+    await click('Edit')
+    await editor.click()
+    await w.keyboard.type('First note')
+    await click('Save')
+    await w.locator('.meeting-markdown').getByText('First note', { exact: true }).waitFor()
+    await click('Edit')
+    await editor.click()
+    await w.keyboard.type('Ignore')
+    await click('Cancel')
+    await w.locator('.meeting-markdown').getByText('First note', { exact: true }).waitFor()
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     await app.close().catch(() => {})
@@ -103,6 +128,7 @@ async function test() {
   const reopened = openLibrary(dir)
   assert.equal(reopened.get(id).notes, notes)
   assert.equal(reopened.get(id).summary, summary)
+  assert.equal(reopened.get(blank.id).notes, 'First note')
   reopened.close()
 }
 test()
