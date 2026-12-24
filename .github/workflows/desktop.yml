@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   package:
+    if: github.event.created
     strategy:
       fail-fast: false
       matrix:
@@ -57,3 +58,39 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+  release:
+    needs: package
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Collect the three installers for this version
+        run: |
+          gh run download "$GITHUB_RUN_ID" --pattern 'Meetclerk-*'
+          version=${GITHUB_REF_NAME#v}
+          mkdir release
+          mv "Meetclerk-Linux-x64/Meetclerk-$version.AppImage" "release/Meetclerk-$version-Linux-x64.AppImage"
+          mv "Meetclerk-Windows-x64/Meetclerk_${version}_x64-setup.exe" "release/Meetclerk-$version-Windows-x64.exe"
+          mv "Meetclerk-macOS-arm64/Meetclerk_${version}_aarch64.dmg" "release/Meetclerk-$version-macOS-arm64.dmg"
+      - name: Publish the release with all three installers
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag \
+            --title "Meetclerk $GITHUB_REF_NAME" --generate-notes
+
+  # Releases created with GITHUB_TOKEN don't trigger release workflows.
+  website:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Pages build on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main

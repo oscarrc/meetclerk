@@ -10,33 +10,32 @@ const releases = 'https://github.com/oscarrc/meetclerk/releases'
 const release: { version: string | null; assets: string[] } = JSON.parse(
   process.env.MEETCLERK_RELEASE || '{"version":null,"assets":[]}',
 )
+const version = release.version?.replace(/^v/, '')
 const installers = [
   {
     name: 'Windows',
     icon: faWindows.icon,
     type: 'x64 · EXE',
     requires: 'WebView2 runtime',
-    ext: '.exe',
+    file: 'Windows-x64.exe',
   },
   {
     name: 'macOS',
     icon: faApple.icon,
     type: 'Apple silicon · DMG',
     requires: 'macOS 14.6 or later',
-    ext: '.dmg',
+    file: 'macOS-arm64.dmg',
   },
   {
     name: 'Linux',
     icon: faLinux.icon,
     type: 'x64 · AppImage',
     requires: 'PulseAudio or compatible PipeWire, plus parec',
-    ext: '.AppImage',
+    file: 'Linux-x64.AppImage',
   },
 ].map((platform) => {
-  const url = release.assets.find(
-    (asset) =>
-      asset.startsWith(releases + '/download/' + release.version + '/') && asset.endsWith(platform.ext),
-  )
+  const expected = `${releases}/download/${release.version}/Meetclerk-${version}-${platform.file}`
+  const url = release.assets.find((asset) => asset === expected)
   return { ...platform, url }
 })
 ---

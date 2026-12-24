@@ -12,7 +12,9 @@ pnpm --filter @meetclerk/web preview
 
 Set `SITE_URL` to the canonical origin before a public build. It defaults to http://localhost:4321 for local previews and controls the canonical URL, social metadata, structured data, robots file and sitemap. Serve `apps/web/dist` at the origin root with byte-range support for MP4 seeking.
 
-The Pages build reads GitHub’s latest full release and passes its tag and uploaded asset URLs to Astro in `MEETCLERK_RELEASE`. The static page links directly to installers for that tag. A missing installer appears as pending. Local builds without release metadata link to the releases page. The hero suggests a platform from the browser, and all three platforms remain available below. If you add an installer after publication, run the Website workflow on `main` to rebuild the page.
+The desktop workflow starts a Website run on `main` after publishing all three installers. Publishing a full release manually also starts a run on `main`, the branch allowed to deploy to Pages. To redeploy after adding an installer or updating the website, run the Website workflow manually on `main`.
+
+Each deployment passes the latest full release’s tag and uploaded asset URLs to Astro in `MEETCLERK_RELEASE`. The static page matches each installer by version, platform and architecture. A missing installer appears as pending. Local builds without release metadata link to the releases page. The hero suggests a platform from the browser, and all three platforms remain available below.
 
 ## Regenerate media
 

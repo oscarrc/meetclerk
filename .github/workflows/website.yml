@@ -1,18 +1,14 @@
 name: Website
 on:
-  push:
-    branches: [main]
   release:
     types: [released]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -33,7 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -44,11 +39,12 @@ jobs:
           npm install --global "$(node -p "require('./package.json').packageManager")"
           pnpm install --frozen-lockfile --filter @meetclerk/web
       - name: Get the latest release tag and installer URLs
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" |
-            jq -c '{version: .tag_name, assets: [.assets[] | select(.state == "uploaded") | .browser_download_url]}')
+            jq -ce '{version: .tag_name, assets: [.assets[] | select(.state == "uploaded") | .browser_download_url]}')
           echo "MEETCLERK_RELEASE=$release" >> "$GITHUB_ENV"
       - name: Build website
         env:
@@ -59,9 +55,13 @@ jobs:
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: apps/web/dist
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}

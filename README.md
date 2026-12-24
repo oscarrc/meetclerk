@@ -122,8 +122,8 @@ The audio harness uses a private PipeWire server with virtual microphone and sys
 
 ## Release workflow
 
-Only version tags such as `v0.0.1` run the [native installer builds](.github/workflows/desktop.yml) on Linux, Windows and macOS. Match the tag to the desktop version and attach all three installers to the draft before publishing.
+Match the desktop version to the tag, then push a new tag such as `v0.0.2`. The [desktop workflow](.github/workflows/desktop.yml) builds Linux, Windows and macOS installers and publishes a GitHub release once all three builds pass. Tags with a suffix are for packaging only. A suffix such as `-macos.1` runs only the macOS build.
 
-Every push to `main` and every full release builds the [Astro website](apps/web/README.md) from `main`. GitHub Pages only accepts deployments from that branch. The build uses the tag and installer URLs from GitHub’s latest full release.
+After publication, the [Astro website](apps/web/README.md) deploys from `main` with the latest full release’s tag and installer URLs. The live site stays unchanged during packaging. Merges to `main` do not trigger a build.
 
 See the [product requirements](PRD.md) for the original scope. To report a problem, [open an issue](https://github.com/oscarrc/meetclerk/issues) with your OS, app version and steps to reproduce it. Please leave out private recordings, transcripts, calendar URLs and access tokens.
