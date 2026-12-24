@@ -12,31 +12,46 @@
 <script>
   const recorder = document.querySelector<HTMLVideoElement>('.recorder video')!
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const bar = recorder.parentElement!
   let visible = false
-  function update() {
-    if (!visible || reduce.matches) {
-      recorder.pause()
-      recorder.hidden = true
+  let frame = 0
+
+  function draw() {
+    frame = 0
+    if (!visible || reduce.matches || recorder.error) return
+    if (!recorder.src) {
+      recorder.preload = 'auto'
+      recorder.src = '/media/recorder.mp4'
       return
     }
-    if (!recorder.src) recorder.src = '/media/recorder.mp4'
-    recorder.currentTime = 0
-    recorder.play().catch(() => {
-      recorder.hidden = true
-    })
+    if (recorder.seeking || !Number.isFinite(recorder.duration)) return
+
+    // Scrub while the recorder's center moves from 85% to 15% of the viewport.
+    const { top, height } = bar.getBoundingClientRect()
+    const progress = (0.85 - (top + height / 2) / innerHeight) / 0.7
+    const target = Math.max(0, Math.min(1, progress)) * (recorder.duration - 1 / 30)
+    if (recorder.readyState >= 2) recorder.hidden = false
+    if (Math.abs(recorder.currentTime - target) > 1 / 60) recorder.currentTime = target
   }
-  recorder.addEventListener('playing', () => {
-    recorder.hidden = !visible || reduce.matches
-  })
+
+  function queue() {
+    if (visible && !frame && !reduce.matches) frame = requestAnimationFrame(draw)
+  }
+  // Finish the outstanding seek before sampling the latest scroll position.
+  recorder.addEventListener('loadeddata', queue)
+  recorder.addEventListener('seeked', queue)
   recorder.addEventListener('error', () => {
     recorder.hidden = true
   })
-  reduce.addEventListener('change', update)
-  new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.intersectionRatio >= 0.6
-      update()
-    },
-    { threshold: 0.6 },
-  ).observe(recorder.parentElement!)
+  reduce.addEventListener('change', () => {
+    recorder.hidden = true
+    queue()
+  })
+  window.addEventListener('scroll', queue, { passive: true })
+  bar.addEventListener('smoothscroll', queue)
+  window.addEventListener('resize', queue)
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    queue()
+  }).observe(bar)
 </script>

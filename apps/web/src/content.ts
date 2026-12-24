@@ -1,81 +1,99 @@
+import timing from './chapters.json' with { type: 'json' }
+const { marks } = timing
+
 export const chapters = [
   {
     name: 'calendar',
     label: 'Calendar',
-    copy: 'Start recording from the Atlas weekly sync on the studio calendar.',
+    title: 'Start from your calendar',
+    copy: 'Click Record next to the Atlas weekly sync.',
   },
   {
     name: 'recording',
     label: 'Recording',
-    copy: 'Watch the audio levels, then stop and choose what to keep.',
+    title: 'Check both sides of the call',
+    copy: 'Watch the two audio levels. When you stop, choose whether to save the audio or just the text.',
   },
   {
     name: 'timeline',
     label: 'Timeline',
-    copy: 'Open yesterday’s Atlas design review from the timeline.',
+    title: 'Find a past meeting',
+    copy: "Open yesterday's Atlas design review in Timeline.",
   },
   {
     name: 'summary',
     label: 'Summary',
-    copy: 'Check the decision about the keyboard shortcut and review next steps.',
+    title: 'Review decisions and tasks',
+    copy: 'The team kept the shortcut next to search. Maya will update the prototype.',
   },
-  { name: 'notes', label: 'Notes', copy: 'Add a reminder to share the findings on Monday.' },
+  {
+    name: 'notes',
+    label: 'Notes',
+    title: 'Add a reminder',
+    copy: 'Save a note to share the findings on Monday.',
+  },
   {
     name: 'transcript',
     label: 'Transcript',
-    copy: 'Select the line at 00:21 to hear the decision in the saved recording.',
+    title: 'Replay the decision',
+    copy: 'Click 00:21 in the transcript to hear exactly what the team agreed to.',
   },
-  { name: 'search', label: 'Search', copy: 'Search for “shortcut” to find the original passage.' },
+  {
+    name: 'search',
+    label: 'Search',
+    title: 'Find the same line later',
+    copy: 'Search for "shortcut" across all your meetings to jump back to this conversation.',
+  },
 ] as const
 
 export const steps = [
   {
     name: 'capture',
-    label: 'Capture',
-    start: 'calendar',
+    label: 'Record',
+    start: marks.calendar.focus - 0.5,
     focus: 'recording',
     crop: 'agenda',
     width: 1320,
     height: 824,
     title: 'Record both sides of the call.',
-    copy: 'Start from your calendar or use a shortcut. Meetclerk records your mic and system audio without joining the call.',
+    copy: 'Click Record on a calendar event or use a keyboard shortcut. Meetclerk captures your microphone and the audio from your computer.',
     alt: 'Calendar with Record buttons for Atlas weekly sync and Research interviews',
   },
   {
     name: 'understand',
-    label: 'Understand',
-    start: 'timeline',
+    label: 'Summary',
+    start: marks.timeline.at,
     focus: 'summary',
     crop: 'decisions',
     width: 1060,
     height: 550,
-    title: 'See what the team decided.',
-    copy: 'Open a meeting from your timeline. Read the local summary and check the decisions, tasks and due dates.',
+    title: 'Who agreed to do what?',
+    copy: 'Install Whisper for transcripts. Open a meeting in Timeline to see decisions and tasks, with names and due dates when available.',
     alt: 'Atlas design review with the decision to keep the keyboard shortcut visible and a table of next steps',
   },
   {
     name: 'remember',
-    label: 'Remember',
-    start: 'notes',
+    label: 'Playback',
+    start: marks.notes.at,
     focus: 'transcript',
     crop: 'passage',
     width: 960,
     height: 524,
-    title: 'Keep the words behind the decision.',
-    copy: 'Add your own notes. If you kept the audio, select a line in the transcript to replay that moment.',
+    title: 'Hear the exact words.',
+    copy: 'Click 00:21 in the transcript to hear the decision. You can replay any line if you kept the audio.',
     alt: 'Transcript with the decision about a keyboard shortcut selected at 00:21',
   },
   {
     name: 'rediscover',
-    label: 'Rediscover',
-    start: 'search',
+    label: 'Search',
+    start: marks.search.at,
     focus: 'search',
     crop: 'result',
     width: 1056,
     height: 350,
-    title: 'Find it again, even without the exact words.',
-    copy: 'Search for a phrase or use semantic search to find related ideas across meetings, even between English and Spanish.',
-    alt: 'Searching for “shortcut” returns the line from Atlas design review',
+    title: 'Find a decision across meetings.',
+    copy: 'Search for "shortcut" to find the original discussion, even if you forget which meeting it was in.',
+    alt: 'A search for "shortcut" finds the matching line in the Atlas design review',
   },
 ] as const
 
@@ -86,15 +104,19 @@ export const questions = [
     items: [
       [
         'Does a bot join my call?',
-        'No. Meetclerk records your microphone and system playback on your computer. Other sounds, including notifications, can be recorded too. Tell participants and get permission before you start.',
+        'No. Meetclerk records on your computer. It can pick up notifications and audio from other apps, too. Get permission from everyone on the call before you record.',
       ],
       [
         'Which calendars can I connect?',
-        'Import an iCalendar file or subscribe to an HTTPS or Webcal feed. Google Calendar and Outlook connections need your own desktop OAuth client and are still being tested. Automatic recording is off by default. Private and all-day events never start it.',
+        'Open an iCalendar file or subscribe to an HTTPS or Webcal feed. Google Calendar and Outlook each require your own desktop OAuth client. Both connections are still in testing.',
+      ],
+      [
+        'Will Meetclerk record every meeting on my calendar?',
+        'No. You can turn on automatic recording for individual calendars. Private events and all-day events never start a recording.',
       ],
       [
         'What happens if I close the window?',
-        'Meetclerk stays in the system tray. A scheduled end reminder leaves recording running until you stop. Quitting from the tray during a recording asks for confirmation and leaves a recoverable draft.',
+        'Meetclerk keeps recording in the system tray, even after the scheduled end of the call. Click Stop to finish. If you quit from the tray, Meetclerk asks you to confirm and saves a draft you can reopen.',
       ],
     ],
   },
@@ -104,15 +126,15 @@ export const questions = [
     items: [
       [
         'Can I use Meetclerk offline?',
-        'Yes. Recording works without models or an account. Download models for transcription, summaries or semantic search from Hugging Face or import supported files once. Installed models work offline. Connected calendars need a network connection to refresh.',
+        'Yes. You can record without an account or a model. For transcription, AI summaries or semantic search, download models from Hugging Face or import supported files. They run offline. Online calendars need a connection to refresh.',
       ],
       [
-        'How does semantic search work?',
-        'Press Ctrl+K or Command+K to find words and prefixes without a download. For related results, install English or multilingual MiniLM in Settings → Local models. It compares your query with titles, summaries, notes and transcript passages on your device. Keyword search stays available while the index builds.',
+        'How do I search my meetings?',
+        'Press Ctrl+K or Command+K to search for words and prefixes. For related results, open Settings → Local models and install English or multilingual MiniLM. It compares your search with meeting titles, summaries, notes and transcripts on your computer. Keyword search works while MiniLM builds its index.',
       ],
       [
-        'What goes into a summary?',
-        'Key excerpts uses English and Spanish phrases to pick out decisions, tasks and questions. Qwen3 can write a recap and explain key points. Owners and dates can be missed, and generated text can be wrong. Check important details against the recording.',
+        'How does Meetclerk write a summary?',
+        'The built-in Key excerpts option picks out lines about decisions, tasks and questions in English or Spanish. Install Qwen3 for a written recap. Either option can miss names or dates. Check important details against the recording.',
       ],
     ],
   },
@@ -122,15 +144,15 @@ export const questions = [
     items: [
       [
         'Can I keep the text without the audio?',
-        'Yes. Choose Keep text only when you stop. Meetclerk deletes the temporary WAV after saving the transcript and summary. If processing fails, the draft stays on disk so you can retry.',
+        'Yes. Choose Keep text only when you stop. Meetclerk deletes the temporary audio file once it saves the transcript and summary. If processing fails, you can retry from the draft.',
       ],
       [
         'How long does Meetclerk keep recordings?',
-        'In Settings, choose to keep audio until you remove it or set a limit of 7, 30 or 90 days. On startup, Meetclerk removes older audio from successfully processed meetings. Text and unsaved drafts stay on your device.',
+        'Keep audio until you delete it, or set a limit of 7, 30 or 90 days in Settings. Each time you open Meetclerk, it removes audio past that limit from meetings it finished processing. It keeps the text and any unsaved drafts.',
       ],
       [
         'Is my library encrypted?',
-        'Meetclerk stores meeting data locally without adding its own encryption. Removing audio uses ordinary file deletion. A private meeting is hidden from MCP clients, but it still exists on your computer.',
+        'Meetclerk stores your library on your computer and adds no encryption of its own. It deletes audio like any other file. Marking a meeting private hides it from connected assistants. The meeting stays on your computer.',
       ],
     ],
   },
@@ -140,11 +162,12 @@ export const questions = [
     items: [
       [
         'Can I export a meeting?',
-        'Yes. Export a full meeting, summary or notes as Markdown, a transcript as plain text, or saved audio as a WAV file.',
+        'Yes. Download the whole meeting, summary or notes as Markdown. You can also save the transcript as plain text and the recording as a WAV file.',
       ],
       [
-        'What does the beta cost, and how is it licensed?',
-        'The beta download requires no payment or subscription. Future pricing and an application license are not published in the repository. Model licenses are separate. Meetclerk lists MIT for Whisper and Apache 2.0 for Qwen3 and MiniLM.',
+        'Is the beta free?',
+        "Yes. The beta is free. We haven't announced future pricing or published a license for the app. Whisper uses the MIT license. Qwen3 and MiniLM use Apache 2.0.",
+        'pricing',
       ],
     ],
   },

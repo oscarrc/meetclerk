@@ -14,7 +14,7 @@ Set `SITE_URL` to the canonical origin before a public build. It defaults to htt
 
 The desktop workflow starts a Website run on `main` after publishing all three installers. Publishing a full release manually also starts a run on `main`, the branch allowed to deploy to Pages. To redeploy after adding an installer or updating the website, run the Website workflow manually on `main`.
 
-Each deployment passes the latest full release’s tag and uploaded asset URLs to Astro in `MEETCLERK_RELEASE`. The static page matches each installer by version, platform and architecture. A missing installer appears as pending. Local builds without release metadata link to the releases page. The hero suggests a platform from the browser, and all three platforms remain available below.
+Each deployment passes the latest full release’s tag and uploaded asset URLs to Astro in `MEETCLERK_RELEASE`. The static page matches each installer by version, platform and architecture. A missing installer appears as pending. Local builds without release metadata link to the releases page. The primary link downloads an x64 installer directly on matching Linux and Windows browsers. Mac visitors see the Apple silicon requirement before choosing the DMG. Phones and unrecognized systems get the desktop download list.
 
 ## Regenerate media
 
@@ -29,7 +29,10 @@ The capture opens on Today and uses a real iCalendar file. It records a weekly s
 
 The capture extracts unzoomed stills and the recorder clip first. Then `scripts/direct.ts` applies eased camera moves, highlights and timing adjustments to the same silent recording. It produces both MP4 sizes, updates the seven chapter markers in `src/chapters.json` and regenerates the first-frame posters. The capture checks both posters against the decoded video. Review the coordinates in `scripts/film.ts`, crops in `scripts/variants.ts` and shots in `scripts/direct.ts` when the desktop UI changes.
 
-The pinned tour groups the film into four equal scroll intervals. Each stage in `src/content.ts` names its first chapter and its direct-navigation focus. The dialog keeps all seven chapters. Narrow screens, short windows, reduced motion and disabled JavaScript get four illustrated sections. A failed video request leaves chapter stills available.
+The page opens on the decision at 00:21. On desktop, ScrollTrigger scrubs the film from Calendar through Search over nine viewport heights in landscape and about seven in portrait. Skip tour jumps directly to the privacy section. Each step in `src/content.ts` sets the caption start and the frame its chapter button targets. The timing table in `src/scripts/film.ts` gives the zooms more scroll distance than typing and waits. Check the click markers in both players after recording a new tour.
+
+Adjust ScrollSmoother’s duration in `src/scripts/scroll-tour.ts` to tune page-wide smoothing for fine pointers. The tour and the recorder follow the displayed position. Touch screens keep native scrolling. Watch demo plays the complete seven-chapter recording. Narrow screens, short windows, reduced motion and disabled JavaScript get four illustrated sections. A failed video request leaves chapter stills available.
+
 
 ## MCP example
 

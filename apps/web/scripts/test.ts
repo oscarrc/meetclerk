@@ -5,14 +5,15 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { strict as assert } from 'node:assert'
 import { mkdirSync } from 'node:fs'
 
-const { duration, marks } = timing
+const { marks } = timing
 const url = process.env.QA_URL || 'http://127.0.0.1:4321'
 const proof = '../../.proof/site'
 mkdirSync(proof, { recursive: true })
 async function go(page: Page, fraction: number) {
   await page.evaluate((percent) => {
     const el = document.querySelector('#tour')!
-    scrollTo(0, el.getBoundingClientRect().top + scrollY + (el.clientHeight - innerHeight) * percent)
+    const origin = document.querySelector('#smooth-content')!.getBoundingClientRect().top
+    scrollTo(0, el.getBoundingClientRect().top - origin + (el.clientHeight - innerHeight) * percent)
   }, fraction)
 }
 async function synced(page: Page, index: number, time: number) {
@@ -67,6 +68,8 @@ for (const engine of [chromium, firefox, webkit]) {
     ] as const) {
       const ctx = await browser.newContext({
         viewport: { width, height },
+        hasTouch: width < 761,
+        userAgent: width <= 760 ? 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148' : undefined,
         reducedMotion: reduce ? 'reduce' : 'no-preference',
       })
       const page = await ctx.newPage()
@@ -85,6 +88,20 @@ for (const engine of [chromium, firefox, webkit]) {
       await page.screenshot({ path: proof + '/' + name + '.png' })
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, name)
       assert.equal(video.length, 0, 'videos requested before tour')
+      const decision = page.locator('.decision')
+      assert.match(await decision.innerText(), /00:21\s+We agreed to keep the keyboard shortcut/)
+      assert(await decision.isVisible())
+      assert(await decision.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight), name)
+      if (width <= 760) {
+        const primary = page.locator('#primary-download')
+        assert.equal(await primary.getAttribute('href'), '#download')
+        assert.equal(await primary.innerText(), 'Desktop downloads')
+        assert(
+          await page
+            .locator('h1')
+            .evaluate((el) => el.clientHeight < 2.5 * parseFloat(getComputedStyle(el).fontSize)),
+        )
+      }
       assert.equal(await page.locator('footer a[href="#faq"],footer a[href="#mcp"]').count(), 0)
       if (audit) {
         const results = await new AxeBuilder({ page })
@@ -97,14 +114,41 @@ for (const engine of [chromium, firefox, webkit]) {
         console.log('axe passed', width, 'rules', results.passes.length)
       }
       if (width > 760 && !reduce) {
-        for (const i of [0, 1, 2, 3, 2, 1, 0]) {
-          const at = marks[steps[i].start].at
-          const end = steps[i + 1] ? marks[steps[i + 1].start].at : duration
-          await go(page, (i + 0.5) / steps.length)
-          await synced(page, i, (at + end) / 2)
+        assert(await page.locator('#tour').evaluate((el) => el.clientHeight >= innerHeight * 8))
+        await go(page, 0)
+        await synced(page, 0, steps[0].start)
+        await decision.waitFor({ state: 'hidden' })
+        await page.evaluate(() => scrollTo(0, 0))
+        await decision.waitFor({ state: 'visible' })
+        await go(page, 0.105)
+        await synced(page, 0, marks.recording.at)
+        await page.locator('.screen .click-ring').waitFor({ state: 'visible' })
+        assert.equal(
+          await page.locator('#tour').evaluate((el) => getComputedStyle(el, '::after').opacity),
+          '0',
+        )
+        // Visit the full-window transitions as well as the zoomed-in reading frames.
+        for (const [pos, index, time] of [
+          [0.145, 0, marks.recording.focus],
+          [0.35, 1, marks.timeline.focus],
+          [0.477, 1, marks.summary.focus],
+          [0.75, 2, marks.transcript.at],
+          [0.85, 2, marks.transcript.focus],
+          [0.99, 3, marks.search.focus],
+          [0.85, 2, marks.transcript.focus],
+          [0.477, 1, marks.summary.focus],
+          [0.145, 0, marks.recording.focus],
+        ]) {
+          await go(page, pos)
+          await synced(page, index, time)
         }
-        for (const pos of [0.9, 0.38, 0.72, 0.01, 0.95, 0.625]) await go(page, pos)
-        await synced(page, 2, (marks.notes.at + marks.search.at) / 2)
+        for (const pos of [0.9, 0.38, 0.72, 0.01, 0.95, 0.85]) await go(page, pos)
+        await synced(page, 2, marks.transcript.focus)
+        await page.waitForFunction(() => {
+          const screen = document.querySelector<HTMLElement>('.screen')!
+          const progress = parseFloat(screen.style.getPropertyValue('--progress'))
+          return Math.abs(progress - 85) < 0.1 && getComputedStyle(screen, '::before').bottom === '0px'
+        })
         for (const i of [3, 0, 2, 1]) {
           await page.locator('.stage [data-chapter="' + steps[i].name + '"]').press('Enter')
           await synced(page, i, marks[steps[i].focus].focus)
@@ -122,37 +166,94 @@ for (const engine of [chromium, firefox, webkit]) {
         assert.equal(new Set(video).size, 1)
       } else {
         assert.equal(await page.locator('.captions img:visible').count(), steps.length)
-        await page.locator('footer').scrollIntoViewIfNeeded()
         assert.equal(video.length, 0)
       }
+      await page.locator('.skip-tour').click()
+      await page.waitForURL('**/#local')
+      await page.waitForFunction(
+        () => Math.abs(document.querySelector('#local')!.getBoundingClientRect().top) < 2,
+      )
+      assert(await page.locator('#local').evaluate((el) => el === document.activeElement))
       const bar = page.locator('.recorder')
-      await bar.scrollIntoViewIfNeeded()
       if (reduce) {
+        await bar.scrollIntoViewIfNeeded()
         assert.equal(await bar.locator('video').getAttribute('src'), null)
       } else {
-        await page.waitForFunction(() => {
-          const clip = document.querySelector<HTMLVideoElement>('.recorder video')!
-          return !clip.hidden && clip.currentTime > 0.1 && !clip.paused
-        })
+        for (const fraction of [0, 0.5, 1, 0.25]) {
+          await bar.evaluate((el, fraction) => {
+            const rect = el.getBoundingClientRect()
+            const origin = document.querySelector('#smooth-content')!.getBoundingClientRect().top
+            scrollTo(0, rect.top - origin + rect.height / 2 - innerHeight * (0.85 - 0.7 * fraction))
+          }, fraction)
+          await page.waitForFunction((fraction) => {
+            const clip = document.querySelector<HTMLVideoElement>('.recorder video')!
+            return (
+              !clip.hidden &&
+              clip.paused &&
+              !clip.seeking &&
+              Math.abs(clip.currentTime - fraction * clip.duration) < 0.06
+            )
+          }, fraction)
+        }
       }
       if (audit) {
         for (const part of ['local', 'mcp', 'faq', 'download']) {
-          await page.locator('#' + part).screenshot({ path: proof + '/' + name + '-' + part + '.png' })
+          const section = page.locator('#' + part)
+          await section.evaluate((el) => {
+            const origin = document.querySelector('#smooth-content')!.getBoundingClientRect().top
+            scrollTo(0, el.getBoundingClientRect().top - origin)
+          })
+          await page.waitForFunction((id) => {
+            const rect = document.getElementById(id)!.getBoundingClientRect()
+            return (
+              rect.top >= -1 &&
+              rect.top < innerHeight / 3 &&
+              Math.abs(
+                document.querySelector('#smooth-content')!.getBoundingClientRect().top + scrollY,
+              ) < 1
+            )
+          }, part)
+          await page.screenshot({ path: proof + '/' + name + '-' + part + '.png' })
         }
       }
+      await page.locator('a[href="#pricing"]').press('Enter')
+      await page.locator('#pricing').waitFor({ state: 'visible' })
+      await page.waitForFunction(() => {
+        const rect = document.querySelector('#pricing')!.getBoundingClientRect()
+        return rect.top >= 0 && rect.top < innerHeight / 3
+      })
       await page.locator('.topics a[href="#models"]').press('Enter')
       await page.waitForURL('**/#models')
+      await page.waitForFunction(
+        () =>
+          Math.abs(document.querySelector('#models')!.getBoundingClientRect().top - 0.1 * innerHeight) <
+          2,
+      )
       await page.locator('#models summary').first().press('Enter')
       assert.equal(await page.locator('#models details[open]').count(), 1)
       await page.locator('#mcp figure summary').press('Space')
       assert(await page.locator('#mcp pre').last().isVisible())
       await page.locator('.requirements summary').press('Enter')
       assert(await page.locator('.requirements p').first().isVisible())
+      await page.waitForFunction(
+        () =>
+          !document.body.classList.contains('smooth') ||
+          Math.abs(
+            document.body.offsetHeight - document.getElementById('smooth-content')!.offsetHeight,
+          ) < 2,
+      )
+      await page.locator('footer .brand').press('Enter')
+      await page.waitForFunction(
+        () =>
+          scrollY === 0 && Math.abs(document.querySelector('header')!.getBoundingClientRect().top) < 1,
+      )
       await page.locator('[data-watch]').click()
+      await page.locator('dialog[open]').waitFor()
       await page.waitForFunction(
         () => document.querySelector<HTMLVideoElement>('dialog video')!.currentTime > 0.05,
       )
       assert.equal(await page.locator('dialog [data-chapter]').count(), chapters.length)
+      assert.equal(await page.locator('#description h2:visible').innerText(), chapters[0].title)
       for (const i of [6, 2, 4, 0]) {
         const chapter = chapters[i].name
         await page.locator('dialog [data-chapter="' + chapter + '"]').click()
@@ -168,6 +269,15 @@ for (const engine of [chromium, firefox, webkit]) {
           },
           { time: marks[chapter].at, chapter },
         )
+        assert.equal(await page.locator('#description h2:visible').innerText(), chapters[i].title)
+        assert.equal(await page.locator('#description p:visible').innerText(), chapters[i].copy)
+        await page.waitForFunction(() => {
+          const v = document.querySelector<HTMLVideoElement>('dialog video')!
+          const progress = document.querySelector<HTMLElement>('.playback-progress')!
+          return (
+            Math.abs(parseFloat(progress.style.transform.slice(7)) - v.currentTime / v.duration) < 0.02
+          )
+        })
       }
       await page.keyboard.press('Escape')
       await page.locator('dialog').waitFor({ state: 'hidden' })
@@ -181,6 +291,13 @@ for (const engine of [chromium, firefox, webkit]) {
       console.log(name, 'passed')
       await ctx.close()
     }
+    const mac = await browser.newPage({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' })
+    await mac.goto(url)
+    assert.equal(await mac.locator('#primary-download').getAttribute('href'), '#download')
+    if (await mac.locator('[data-platform="macOS"][href]').count()) {
+      assert.match(await mac.locator('#download-note').innerText(), /Apple silicon/)
+    }
+    await mac.close()
     const plain = await browser.newPage({ javaScriptEnabled: false })
     await plain.goto(url)
     assert.equal(await plain.locator('.captions article:visible').count(), steps.length)
@@ -191,7 +308,8 @@ for (const engine of [chromium, firefox, webkit]) {
     fallback.setDefaultTimeout(6000)
     await fallback.route('**/*.mp4', (r) => r.abort())
     await fallback.goto(url)
-    await go(fallback, 0.91)
+    await fallback.locator('#tour.motion').waitFor()
+    await go(fallback, 0.97)
     await fallback.waitForSelector('.screen img[src*="search-"]:visible')
     await fallback.locator('.recorder').scrollIntoViewIfNeeded()
     await fallback.waitForFunction(
@@ -199,6 +317,10 @@ for (const engine of [chromium, firefox, webkit]) {
     )
     assert.equal(await fallback.locator('.recorder video').isVisible(), false)
     assert.equal(await fallback.locator('.recorder img').isVisible(), true)
+    await fallback.evaluate(() => scrollTo(0, 0))
+    await fallback.waitForFunction(
+      () => Math.abs(document.querySelector('header')!.getBoundingClientRect().top) < 1,
+    )
     await fallback.locator('[data-watch]').click()
     await fallback.waitForSelector('dialog img:visible')
     await fallback.locator('dialog [data-chapter="summary"]').click()

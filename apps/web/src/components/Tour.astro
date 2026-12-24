@@ -6,19 +6,49 @@ import { chapters, steps } from '../content'
 <section id="tour" aria-label="Meetclerk product tour">
   <div class="stage">
     <div class="screen">
-      <img
-        class="poster"
-        src="/media/today-1150.webp"
-        srcset="/media/today-1150.webp 1150w, /media/today-1840.webp 1840w"
-        sizes="(max-width: 760px) 100vw, 82vw"
-        fetchpriority="high"
-        width="1150"
-        height="790"
-        alt="Meetclerk Today with upcoming calendar events and recent recordings"
-      />
+      <figure class="excerpt">
+        <figcaption>
+          Atlas design review <span>Transcript</span>
+        </figcaption>
+        <p class="decision">
+          <time datetime="PT21S">00:21</time>
+          We agreed to keep the keyboard shortcut visible next to search.
+        </p>
+        <p>
+          <time datetime="PT25S">00:25</time>
+          I'll update the prototype today. Can we run the next usability test on Friday?
+        </p>
+        <p>
+          <time datetime="PT31S">00:31</time>
+          Friday works. I'll book the sessions and share the interview guide.
+        </p>
+        <p>
+          <time datetime="PT36S">00:36</time>
+          Great. Let's check the results together on Monday before we ship.
+        </p>
+      </figure>
       <video muted playsinline preload="none" aria-hidden="true"></video>
+      <span class="click-ring" hidden aria-hidden="true"></span>
     </div>
-    <Chapters overview />
+    <div class="tour-controls">
+      <Chapters overview />
+      <a class="skip-tour" href="#local">
+        Skip tour
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 2v12m-5-5 5 5 5-5" />
+        </svg>
+      </a>
+    </div>
     <div class="captions">
       {steps.map((scene) => (
         <article data-name={scene.name} data-start={scene.start} data-focus={scene.focus}>
@@ -51,14 +81,22 @@ import { chapters, steps } from '../content'
       aria-describedby="description"
     ></video>
     <img hidden width="1840" height="1264" alt="" />
+    <span class="click-ring" hidden aria-hidden="true"></span>
+    <div class="playback-progress" aria-hidden="true"></div>
     <span role="status"></span>
   </div>
-  <Chapters />
   <div id="description">
-    {chapters.map(({ copy }, i) => (
-      <p hidden={i !== 0}>{copy}</p>
+    {chapters.map(({ title, copy }, i) => (
+      <div hidden={i !== 0}>
+        <span>
+          Step {i + 1} of {chapters.length}
+        </span>
+        <h2>{title}</h2>
+        <p>{copy}</p>
+      </div>
     ))}
   </div>
+  <Chapters />
 </dialog>
 <script>
   import '../scripts/tour'

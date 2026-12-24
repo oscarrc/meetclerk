@@ -4,9 +4,7 @@ import { questions } from '../content'
 
 <section class="faq wrap" id="faq">
   <div class="topics">
-    <h2>
-      Common <em>questions.</em>
-    </h2>
+    <h2>Common questions</h2>
     <nav aria-label="Question topics">
       {questions.map(({ id, title }) => (
         <a href={'#' + id}>
@@ -32,10 +30,10 @@ import { questions } from '../content'
     {questions.map(({ id, title, items }) => (
       <section id={id} tabindex="-1">
         <h3>{title}</h3>
-        {items.map(([question, answer]) => (
+        {items.map(([question, answer, anchor]) => (
           <details>
             <summary>{question}</summary>
-            <p>{answer}</p>
+            <p id={anchor}>{answer}</p>
           </details>
         ))}
       </section>
