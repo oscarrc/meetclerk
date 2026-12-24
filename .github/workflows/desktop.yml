@@ -3,23 +3,73 @@ name: Desktop installers
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+-*']
+  workflow_dispatch:
+    inputs:
+      recover_run:
+        description: Failed tag run ID to finish with macOS 26 and its existing Windows and Linux builds
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
+  prepare:
+    if: github.event.created || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tag: ${{ steps.source.outputs.tag }}
+      commit: ${{ steps.source.outputs.commit }}
+      runners: ${{ steps.source.outputs.runners }}
+    steps:
+      - name: Select the tagged source and packaging jobs
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECOVER_RUN: ${{ inputs.recover_run }}
+        run: |
+          set -euo pipefail
+          tag=$GITHUB_REF_NAME
+          commit=$GITHUB_SHA
+          runners='["windows-2022","macos-15","ubuntu-24.04"]'
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            [[ $RECOVER_RUN =~ ^[0-9]+$ ]] || { echo "::error::Enter the numeric run ID"; exit 1; }
+            api="repos/$GITHUB_REPOSITORY"
+            run=$(gh api "$api/actions/runs/$RECOVER_RUN")
+            jq -e '.event == "push" and .path == ".github/workflows/desktop.yml" and .conclusion == "failure"' <<< "$run" ||
+              { echo "::error::Expected a failed Desktop installers tag run"; exit 1; }
+            tag=$(jq -er .head_branch <<< "$run")
+            commit=$(jq -er .head_sha <<< "$run")
+            [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              { echo "::error::Only stable version tags can be recovered"; exit 1; }
+            [[ $(gh api "$api/commits/refs/tags/$tag" --jq .sha) == "$commit" ]] ||
+              { echo "::error::Tag no longer matches the original run"; exit 1; }
+            gh api "$api/actions/runs/$RECOVER_RUN/artifacts" |
+              jq -e '[.artifacts[] | select(.expired == false) | .name] |
+                contains(["Meetclerk-Linux-x64", "Meetclerk-Windows-x64"])' ||
+              { echo "::error::Missing or expired Linux or Windows installer"; exit 1; }
+            runners='["macos-26"]'
+          elif [[ $tag == *-macos.* ]]; then
+            runners='["macos-15"]'
+          fi
+          printf 'tag=%s\ncommit=%s\nrunners=%s\n' "$tag" "$commit" "$runners" >> "$GITHUB_OUTPUT"
+
   package:
-    if: github.event.created
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(contains(github.ref_name, '-macos.') && '["macos-15"]' || '["windows-2022","macos-15","ubuntu-24.04"]') }}
+        runner: ${{ fromJSON(needs.prepare.outputs.runners) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -61,21 +111,27 @@ jobs:
           compression-level: 0
 
   release:
-    needs: package
-    if: ${{ !contains(github.ref_name, '-') }}
+    needs: [prepare, package]
+    if: ${{ !contains(needs.prepare.outputs.tag, '-') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
       actions: read
     env:
       GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - name: Collect the three installers for this version
         env:
           GH_TOKEN: ${{ github.token }}
+          DESKTOP_RUN: ${{ inputs.recover_run || github.run_id }}
+          RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
         run: |
-          gh run download "$GITHUB_RUN_ID" --pattern 'Meetclerk-*'
-          version=${GITHUB_REF_NAME#v}
+          set -euo pipefail
+          [[ $(gh api "repos/$GH_REPO/commits/refs/tags/$RELEASE_TAG" --jq .sha) == "$RELEASE_COMMIT" ]]
+          gh run download "$DESKTOP_RUN" -n Meetclerk-Linux-x64 -n Meetclerk-Windows-x64
+          gh run download "$GITHUB_RUN_ID" -n Meetclerk-macOS-arm64 -D Meetclerk-macOS-arm64
+          version=${RELEASE_TAG#v}
           mkdir release
           mv "Meetclerk-Linux-x64/Meetclerk-$version.AppImage" "release/Meetclerk-$version-Linux-x64.AppImage"
           mv "Meetclerk-Windows-x64/Meetclerk_${version}_x64-setup.exe" "release/Meetclerk-$version-Windows-x64.exe"
@@ -91,8 +147,8 @@ jobs:
         run: |
           set -euo pipefail
           : "${TAURI_SIGNING_PRIVATE_KEY:?Missing updater signing key}"
-          version=${GITHUB_REF_NAME#v}
-          base="https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME"
+          version=${RELEASE_TAG#v}
+          base="https://github.com/$GH_REPO/releases/download/$RELEASE_TAG"
           sign() {
             local file="Meetclerk-$version-$2"
             "$RUNNER_TEMP/signer/node_modules/.bin/tauri" signer sign --app-version "$version" "$file"
@@ -109,8 +165,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* --verify-tag \
-            --title "Meetclerk $GITHUB_REF_NAME" --generate-notes
+          gh release create "$RELEASE_TAG" release/* --verify-tag \
+            --title "Meetclerk $RELEASE_TAG" --generate-notes
 
   # Releases created with GITHUB_TOKEN don't trigger release workflows.
   website:

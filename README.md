@@ -136,6 +136,8 @@ The audio harness uses a private PipeWire server with virtual microphone and sys
 
 Match the desktop version to the tag, then push a new tag such as `v0.0.2`. The [desktop workflow](.github/workflows/desktop.yml) builds Linux, Windows and macOS installers and publishes a GitHub release once all three builds pass. Tags with a suffix are for packaging only. A suffix such as `-macos.1` runs only the macOS build.
 
+If GitHub can't assign a macOS 15 runner and the other two builds succeeded, open **Actions → Desktop installers → Run workflow** on `main`. Enter the failed tag run's numeric ID from its URL. The workflow checks the tag, retries the same commit on macOS 26, and reuses the Linux and Windows installers from that run. Those installers expire after seven days.
+
 After publication, the [Astro website](apps/web/README.md) deploys from `main` with the latest full release’s tag and installer URLs. The live site stays unchanged during packaging. Merges to `main` do not trigger a build.
 
 The release job signs the AppImage, Windows installer and macOS app archive with the `TAURI_SIGNING_PRIVATE_KEY` Actions secret. It publishes the version-bound signatures and URLs in `latest.json`. The app verifies packages with the public key in the Tauri configuration. Keep a private backup of the signing key outside Git. The DMG remains the macOS download for manual installation.
