@@ -46,6 +46,38 @@ fn offline_search_and_meeting_lifecycle() -> Result<()> {
 }
 
 #[test]
+fn missing_or_corrupt_detector_is_optional() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let models = models::Models::new(temp.path())?;
+    assert!(models.speech_detector().is_none());
+    let detector = models::lookup("silero")?;
+    let path = temp
+        .path()
+        .join("models")
+        .join(detector["file"].as_str().unwrap());
+    fs::File::create(path)?.set_len(detector["bytes"].as_u64().unwrap())?;
+    assert!(models.speech_detector().is_none());
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MEETCLERK_TEST_MODELS to a directory with Silero VAD"]
+fn import_and_remove_speech_detector() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let models = models::Models::new(temp.path())?;
+    let file = models::lookup("silero")?["file"].as_str().unwrap();
+    let source = PathBuf::from(std::env::var("MEETCLERK_TEST_MODELS")?).join(file);
+    models.install("silero", Some(source), || {})?;
+    assert_eq!(
+        models.speech_detector(),
+        Some(temp.path().join("models").join(file))
+    );
+    models.remove("silero")?;
+    assert!(models.speech_detector().is_none());
+    Ok(())
+}
+
+#[test]
 fn bad_import_keeps_keywords_available_and_cleans_up() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let app = Application::open(temp.path(), temp.path())?;

@@ -11,4 +11,8 @@ export const duration = (t: number) =>
     .join(':')
 
 export const downloadSize = (bytes: number) =>
-  bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + ' GB' : Math.round(bytes / 1e6) + ' MB'
+  bytes >= 1e9
+    ? (bytes / 1e9).toFixed(2) + ' GB'
+    : bytes >= 1e6
+      ? Math.round(bytes / 1e6) + ' MB'
+      : Math.round(bytes / 1e3) + ' KB'

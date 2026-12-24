@@ -1,6 +1,6 @@
 import { Card, Selector, Switch } from '@astryxdesign/core'
 import { Languages, Mic, Users, AudioLines, Download, FolderInput, Trash2 } from 'lucide-react'
-import type { AppState, Run } from '../../shared/types'
+import type { AppState, Model, Run } from '../../shared/types'
 import { Button } from '../../components/Button'
 import { downloadSize } from '../../shared/format'
 import { Setting } from '../../components/Setting'
@@ -19,12 +19,18 @@ const languages = [
 ]
 
 export function ModelsPanel({ data, run }: { data: AppState; run: Run }) {
+  const detector = data.models.find((model) => model.kind === 'detector')
   const speakers = data.models.filter((model) => model.kind === 'speaker')
   const missing = speakers.filter((model) => !model.installed)
   return (
     <>
       <h3>Models</h3>
       <Models data={data} run={run} />
+      {detector && (
+        <Card className="prefs-box" padding={0}>
+          <ModelFile model={detector} run={run} />
+        </Card>
+      )}
       <h3>Speakers</h3>
       <Card className="prefs-box" padding={0}>
         <Setting
@@ -49,41 +55,7 @@ export function ModelsPanel({ data, run }: { data: AppState; run: Run }) {
           />
         </Setting>
         {speakers.map((model) => (
-          <Setting
-            key={model.id}
-            icon={AudioLines}
-            label={model.name}
-            description={[
-              downloadSize(model.bytes ?? 0),
-              model.license,
-              model.installed
-                ? 'Installed'
-                : model.progress == null
-                  ? 'Optional'
-                  : Math.round(model.progress * 100) + '% downloaded',
-            ].join(' · ')}
-          >
-            <div className="line">
-              <Button
-                only
-                size="sm"
-                disabled={model.progress != null}
-                icon={model.installed ? Trash2 : Download}
-                onClick={() => run(model.installed ? 'removeModel' : 'download', model.id)}
-              >
-                {(model.installed ? 'Remove ' : 'Download ') + model.name}
-              </Button>
-              <Button
-                only
-                size="sm"
-                disabled={model.installed || model.progress != null}
-                icon={FolderInput}
-                onClick={() => run('importModel', model.id)}
-              >
-                {'Import ' + model.name}
-              </Button>
-            </div>
-          </Setting>
+          <ModelFile key={model.id} model={model} run={run} />
         ))}
       </Card>
       <h3>Language</h3>
@@ -120,5 +92,47 @@ export function ModelsPanel({ data, run }: { data: AppState; run: Run }) {
         )}
       </Card>
     </>
+  )
+}
+
+function ModelFile({ model, run }: { model: Model; run: Run }) {
+  return (
+    <Setting
+      icon={AudioLines}
+      label={model.name}
+      description={[
+        model.description,
+        downloadSize(model.bytes ?? 0),
+        model.license,
+        model.installed
+          ? 'Installed'
+          : model.progress == null
+            ? 'Optional'
+            : Math.round(model.progress * 100) + '% downloaded',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    >
+      <div className="line">
+        <Button
+          only
+          size="sm"
+          disabled={model.progress != null}
+          icon={model.installed ? Trash2 : Download}
+          onClick={() => run(model.installed ? 'removeModel' : 'download', model.id)}
+        >
+          {(model.installed ? 'Remove ' : 'Download ') + model.name}
+        </Button>
+        <Button
+          only
+          size="sm"
+          disabled={model.installed || model.progress != null}
+          icon={FolderInput}
+          onClick={() => run('importModel', model.id)}
+        >
+          {'Import ' + model.name}
+        </Button>
+      </div>
+    </Setting>
   )
 }

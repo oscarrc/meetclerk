@@ -1,4 +1,4 @@
-Meetclerk bundles Silero VAD 6.2.0 for on-device speech detection.
+Meetclerk supports the optional Silero VAD 6.2.0 download for on-device speech detection.
 https://github.com/snakers4/silero-vad
 GGML conversion by ggml-org:
 https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin

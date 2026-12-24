@@ -67,7 +67,7 @@ export interface CalendarEvent {
 export type ModelKind = 'transcriber' | 'summarizer' | 'embedder'
 export interface Model {
   id: string
-  kind: ModelKind | 'speaker'
+  kind: ModelKind | 'speaker' | 'detector'
   name: string
   description?: string
   license?: string

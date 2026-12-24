@@ -83,7 +83,7 @@ jobs:
         shell: bash
         run: |
           npm install --global "$(node -p "require('./package.json').packageManager")"
-          pnpm install --frozen-lockfile
+          pnpm install --frozen-lockfile --filter meetclerk
           rustup default stable
           rustc -vV
           if [[ "$RUNNER_OS" == Windows ]]; then

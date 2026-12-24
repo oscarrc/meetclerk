@@ -28,21 +28,32 @@ function run(command: string, ...params: string[]) {
   if (result.error) throw result.error
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
-run(
-  'cargo',
-  'build',
-  '-p',
-  'meetclerk-transcribe',
-  '-p',
-  'meetclerk-core',
-  '--bins',
-  ...(release ? ['--release'] : []),
-)
+function tauri(...params: string[]) {
+  run(process.execPath, fileURLToPath(import.meta.resolve('@tauri-apps/cli/tauri.js')), ...params)
+}
+
 fs.mkdirSync(workers, { recursive: true })
-const vad = 'ggml-silero-v6.2.0.bin'
-fs.copyFileSync(path.join(root, 'crates/transcribe/models', vad), path.join(workers, vad))
-for (const name of ['meetclerk-transcribe', 'meetclerk-speakers', 'meetclerk-mcp']) {
-  fs.copyFileSync(path.join(target, name + suffix), path.join(workers, name + suffix))
+// Remove the generated copy left by builds of 0.0.5.
+fs.rmSync(path.join(workers, 'ggml-silero-v6.2.0.bin'), { force: true })
+const binaries = ['meetclerk-transcribe', 'meetclerk-speakers', 'meetclerk-mcp'].map(
+  (name) => name + suffix,
+)
+if (action === 'package') {
+  for (const name of fs.readdirSync(workers)) {
+    if (!binaries.includes(name)) throw new Error(`Unexpected file in workers: ${name}`)
+  }
+}
+const workerPackages = ['-p', 'meetclerk-transcribe', '-p', 'meetclerk-core']
+// Keep custom build flags on Tauri's original single-command path.
+const combinedBuild = action === 'package' && args.length === 0
+if (combinedBuild) {
+  // Compile shared dependencies once, then stage the workers before bundling.
+  tauri('build', '--no-bundle', '--', '-p', 'meetclerk', ...workerPackages)
+} else {
+  run('cargo', 'build', ...workerPackages, '--bins', ...(release ? ['--release'] : []))
+}
+for (const name of binaries) {
+  fs.copyFileSync(path.join(target, name), path.join(workers, name))
 }
 if (action === 'test') run('cargo', 'test', '--workspace', ...args)
 else if (action === 'start') run('cargo', 'run', '-p', 'meetclerk', '--', ...args)
@@ -58,14 +69,7 @@ else {
       win32: ['nsis', '.exe'],
     } as const
   )[platform]
-  run(
-    process.execPath,
-    fileURLToPath(import.meta.resolve('@tauri-apps/cli/tauri.js')),
-    'build',
-    '--bundles',
-    bundle,
-    ...args,
-  )
+  tauri(combinedBuild ? 'bundle' : 'build', '--bundles', bundle, ...args)
   const out = path.join(root, 'release')
   fs.mkdirSync(out, { recursive: true })
   const dir = path.join(target, 'bundle', bundle)

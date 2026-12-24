@@ -140,6 +140,7 @@ pub fn process(
                 .unwrap_or("auto"),
         )
         .arg(prefix.frames.to_string())
+        .args(models.speech_detector())
         .output()
         .context("Cannot start transcription worker")?;
     ensure!(

@@ -61,6 +61,17 @@
     "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
   },
   {
+    "kind": "detector",
+    "id": "silero",
+    "name": "Silero speech detection",
+    "description": "Skip background noise during transcription",
+    "license": "MIT",
+    "file": "ggml-silero-v6.2.0.bin",
+    "repository": "ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b",
+    "bytes": 885098,
+    "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+  },
+  {
     "id": "extractive",
     "name": "Key excerpts",
     "kind": "summarizer",

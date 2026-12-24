@@ -107,6 +107,7 @@ fn stream(
         .arg(wav)
         .arg(settings["language"].as_str().unwrap_or("auto"))
         .arg("--live")
+        .args(models.speech_detector())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

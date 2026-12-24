@@ -80,6 +80,9 @@ impl Models {
     pub fn file(&self, settings: &Value, kind: &str) -> Result<PathBuf> {
         self.file_by_id(settings[kind].as_str().context("Missing model")?, kind)
     }
+    pub fn speech_detector(&self) -> Option<PathBuf> {
+        self.file_by_id("silero", "detector").ok()
+    }
     pub fn file_by_id(&self, id: &str, kind: &str) -> Result<PathBuf> {
         let m = lookup(id)?;
         ensure!(

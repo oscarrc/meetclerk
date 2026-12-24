@@ -55,7 +55,9 @@ Click **Update to v…** to download and verify the signed update. Meetclerk ins
 
 With Whisper installed, live captions appear above the recorder. Toggle the captions button to hide or show them. “You” is the microphone and “Others” is audio playing on the computer. Recent words may change. If live processing falls behind, the recording continues and Meetclerk finishes transcribing when you save. To transcribe only after recording, turn off **Settings → Recording → Live transcript**.
 
-Meetclerk uses the bundled Silero speech detector on each channel to skip background noise. **Settings → Local models → Spoken language** defaults to **Automatic**. Once Meetclerk identifies the meeting language with enough confidence, it uses that language for both sides of the conversation. If the first few captions use the wrong language, select the spoken language before recording your next meeting.
+Installers built from this branch contain no model weights. Version 0.0.5 included the Silero speech detector. In newer builds, choosing to download models during setup also downloads Silero (885 KB) to filter background noise on each channel. You can download, import or remove it separately in **Settings → Local models**. Without Silero, Whisper still transcribes offline using a basic volume threshold.
+
+**Settings → Local models → Spoken language** defaults to **Automatic**. Once Meetclerk identifies the meeting language with enough confidence, it uses that language for both sides of the conversation. If the first few captions use the wrong language, select the spoken language before recording your next meeting.
 
 Enable **Settings → Local models → Distinguish individual speakers** to download two additional models (36 MB). Meetclerk groups voices locally after you stop. Click the pencil next to a label in **Transcript** to name that speaker throughout the meeting and in text exports. Names are specific to one meeting. Check the labels if people share a microphone or talk at the same time.
 

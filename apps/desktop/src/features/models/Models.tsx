@@ -47,6 +47,11 @@ export function Models({ data: { models, settings, free, memory }, run, setup = 
             ? Math.round(model.progress * 100) + '% downloaded'
             : 'Download required')
     let description = status
+    if (setup && kind === 'transcriber') {
+      const detector = models.find((m) => m.kind === 'detector' && !m.installed && m.progress == null)
+      if (detector?.bytes)
+        description = `Also downloads Silero for noise filtering (${downloadSize(detector.bytes)})`
+    }
     if (kind === 'embedder' && !model.builtIn) {
       description = (model.installed ? 'Semantic search' : 'Keywords active') + ' · ' + status
       if (setup && !model.installed && model.progress == null) description = model.description || status

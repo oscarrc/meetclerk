@@ -10,11 +10,9 @@ use whisper_rs::{
     WhisperState, WhisperVadContext, WhisperVadContextParams, WhisperVadParams,
 };
 
-const VAD_MODEL: &str = "ggml-silero-v6.2.0.bin";
-
 struct Transcriber {
     context: WhisperContext,
-    vad: WhisperVadContext,
+    vad: Option<WhisperVadContext>,
     language: Option<String>,
 }
 
@@ -31,12 +29,15 @@ fn main() -> Result<()> {
     let mut params = WhisperContextParameters::default();
     params.use_gpu(false);
     let context = WhisperContext::new_with_params(Path::new(&model), params)?;
+    let mode = args.next().unwrap_or_default();
     let mut worker = Transcriber {
         context,
-        vad: detector(&std::env::current_exe()?.with_file_name(VAD_MODEL))?,
+        vad: args
+            .next()
+            .map(|path| detector(Path::new(&path)))
+            .transpose()?,
         language: (language != "auto").then_some(language),
     };
-    let mode = args.next().unwrap_or_default();
     if mode == "--live" {
         // One request at a time. Reopening reads the recorder's latest complete WAV checkpoint.
         let mut offset = 0;
@@ -121,10 +122,13 @@ fn detector(path: &Path) -> Result<WhisperVadContext> {
 
 // Detect each side separately. Use the original samples for decoding and
 // timestamps so pauses and overlapping voices stay aligned with the recording.
-fn speech(vad: &mut WhisperVadContext, pcm: &[f32]) -> Result<Vec<Range<usize>>> {
+fn speech(vad: Option<&mut WhisperVadContext>, pcm: &[f32]) -> Result<Vec<Range<usize>>> {
     if pcm.iter().all(|&sample| sample == 0.) {
         return Ok(vec![]);
     }
+    let Some(vad) = vad else {
+        return Ok(audible_ranges(pcm));
+    };
     let mut params = WhisperVadParams::default();
     params.set_min_speech_duration(180);
     params.set_min_silence_duration(1000);
@@ -135,6 +139,25 @@ fn speech(vad: &mut WhisperVadContext, pcm: &[f32]) -> Result<Vec<Range<usize>>>
         .map(|part| frame(part.start)..frame(part.end))
         .filter(|range| !range.is_empty())
         .collect())
+}
+
+// Existing Whisper installations can keep transcribing offline without Silero.
+fn audible_ranges(pcm: &[f32]) -> Vec<Range<usize>> {
+    let block = RATE / 50;
+    let mut ranges: Vec<Range<usize>> = Vec::new();
+    for (i, part) in pcm.chunks(block).enumerate() {
+        if part.iter().map(|x| x * x).sum::<f32>() <= part.len() as f32 * 0.000001 {
+            continue;
+        }
+        let start = i * block;
+        let end = pcm.len().min(start + block + RATE / 5);
+        if let Some(last) = ranges.last_mut().filter(|last| start <= last.end + RATE) {
+            last.end = end;
+        } else {
+            ranges.push(start.saturating_sub(RATE / 10)..end);
+        }
+    }
+    ranges
 }
 
 struct Track {
@@ -158,7 +181,7 @@ impl Transcriber {
                 .chunks_exact(channels)
                 .map(|f| f[channel] as f32 / 32768.)
                 .collect();
-            let ranges = speech(&mut self.vad, &pcm)?;
+            let ranges = speech(self.vad.as_mut(), &pcm)?;
             if !ranges.is_empty() {
                 tracks.push(Track {
                     source: (channels == 2).then_some(source),
@@ -321,14 +344,30 @@ mod tests {
     }
 
     #[test]
+    fn offline_transcription_skips_silence_and_preserves_offsets_without_a_detector() {
+        let mut pcm = vec![0.; RATE * 5];
+        assert!(speech(None, &pcm).unwrap().is_empty());
+        pcm[RATE..2 * RATE].fill(0.1);
+        pcm[4 * RATE..].fill(0.1);
+        let ranges = speech(None, &pcm).unwrap();
+        assert_eq!(
+            ranges,
+            [
+                RATE - RATE / 10..2 * RATE + RATE / 5,
+                4 * RATE - RATE / 10..5 * RATE
+            ]
+        );
+    }
+
+    #[test]
+    #[ignore = "set MEETCLERK_TEST_MODELS to a directory with Silero VAD"]
     fn silence_and_background_noise_are_not_speech() {
         let mut vad = detector(
-            &Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("models")
-                .join(VAD_MODEL),
+            &Path::new(&std::env::var_os("MEETCLERK_TEST_MODELS").unwrap())
+                .join("ggml-silero-v6.2.0.bin"),
         )
         .unwrap();
-        assert!(speech(&mut vad, &vec![0.; RATE]).unwrap().is_empty());
+        assert!(speech(Some(&mut vad), &vec![0.; RATE]).unwrap().is_empty());
         let mut seed = 41_u32;
         let mut noise: Vec<_> = (0..3 * RATE)
             .map(|_| {
@@ -337,7 +376,7 @@ mod tests {
             })
             .collect();
         noise[RATE] = 0.9;
-        assert!(speech(&mut vad, &noise).unwrap().is_empty());
+        assert!(speech(Some(&mut vad), &noise).unwrap().is_empty());
     }
 
     #[test]
