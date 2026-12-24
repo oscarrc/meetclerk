@@ -1,3 +1,4 @@
+import { showTopic } from './faq'
 import { pacing, filmTime, showClick } from './film'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -25,12 +26,11 @@ export function scrollTour(
     {
       smooth: '(pointer: fine) and (prefers-reduced-motion: no-preference)',
       animate: '(min-width: 761px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)',
-      wide: '(min-width: 761px)',
     },
     ({ conditions }) => {
       if (!conditions?.smooth && !conditions?.animate) return
       tour.classList.toggle('motion', conditions.animate)
-      const cleanup = conditions.smooth ? smoothPage(conditions.wide) : undefined
+      const cleanup = conditions.smooth ? smoothPage() : undefined
       if (!conditions.animate) return cleanup
       const events = new AbortController()
       const { signal } = events
@@ -178,7 +178,7 @@ function jumpTo(top: number) {
   ScrollSmoother.get()?.scrollTrigger.getTween()?.progress(1)
 }
 
-function smoothPage(wide: boolean) {
+function smoothPage() {
   const recorder = document.querySelector('.recorder')!
   const wrapper = document.getElementById('smooth-wrapper')!
   const smoother = ScrollSmoother.create({
@@ -195,23 +195,13 @@ function smoothPage(wide: boolean) {
   }
   wrapper.addEventListener('scroll', syncWrapper)
   document.body.classList.add('smooth')
-  if (wide) {
-    const topics = document.querySelector<HTMLElement>('.topics')!
-    ScrollTrigger.create({
-      trigger: topics,
-      start: 'top 10%',
-      endTrigger: topics.nextElementSibling!,
-      end: () => 'bottom ' + (innerHeight * 0.1 + topics.offsetHeight),
-      pin: topics,
-      pinSpacing: false,
-    })
-  }
   function navigate(hash: string, smooth: boolean) {
     const target = document.getElementById(hash.slice(1) || 'top')
     if (!target) return
+    const changed = showTopic(target)
     const details = target.closest('details')
-    if (details && !details.open) {
-      details.open = true
+    if (changed || (details && !details.open)) {
+      if (details) details.open = true
       ScrollTrigger.refresh()
     }
     const margin = parseFloat(getComputedStyle(target).scrollMarginTop)

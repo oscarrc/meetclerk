@@ -217,25 +217,74 @@ for (const engine of [chromium, firefox, webkit]) {
           await page.screenshot({ path: proof + '/' + name + '-' + part + '.png' })
         }
       }
+      const picker = page.locator('.topic-picker button')
+      const chooseTopic = async (id: string) => {
+        if (width <= 760) {
+          await picker.tap()
+          await page.locator('#topic-' + id).tap()
+        } else await page.locator('.topics a[href="#' + id + '"]').press('Enter')
+      }
+      const currentTopic = async (id: string) => {
+        assert.deepEqual(
+          await page.locator('.answers section:visible').evaluateAll((els) => els.map((el) => el.id)),
+          [id],
+        )
+        assert.equal(await page.locator('.topics a[aria-current]').getAttribute('href'), '#' + id)
+        assert.equal(await page.locator('.topics a:visible').count(), width <= 760 ? 0 : 4)
+        assert.equal(await picker.isVisible(), width <= 760)
+        assert.equal(await picker.getAttribute('aria-expanded'), 'false')
+        assert.equal(
+          await page.locator('#topic-options [aria-selected=true]').getAttribute('data-topic'),
+          id,
+        )
+      }
+      await currentTopic('recording')
+      if (width <= 760) {
+        await picker.press('Enter')
+        await picker.press('ArrowDown')
+        assert.equal(await picker.getAttribute('aria-activedescendant'), 'topic-models')
+        await picker.press('Escape')
+        await currentTopic('recording')
+      } else {
+        await page.evaluate(() => {
+          const origin = document.querySelector('#smooth-content')!.getBoundingClientRect().top
+          scrollTo(0, document.querySelector('#faq')!.getBoundingClientRect().top - origin)
+        })
+        await page.waitForFunction(
+          () => Math.abs(document.querySelector('#faq')!.getBoundingClientRect().top) < 1,
+        )
+        await page.locator('.topics a[href="#models"]').hover()
+        await page.waitForFunction(
+          () =>
+            getComputedStyle(document.querySelector('.topics a[href="#models"] svg')!).opacity === '1',
+        )
+      }
       await page.locator('a[href="#pricing"]').press('Enter')
       await page.locator('#pricing').waitFor({ state: 'visible' })
+      await currentTopic('access')
       await page.waitForFunction(() => {
         const rect = document.querySelector('#pricing')!.getBoundingClientRect()
         return rect.top >= 0 && rect.top < innerHeight / 3
       })
-      await page.locator('.topics a[href="#models"]').press('Enter')
+      await chooseTopic('models')
       await page.waitForURL('**/#models')
-      await page.waitForFunction(
-        () =>
-          Math.abs(document.querySelector('#models')!.getBoundingClientRect().top - 0.1 * innerHeight) <
-          2,
-      )
+      await currentTopic('models')
+      assert.equal(await page.locator('#faq details[open]').count(), 0)
       await page.locator('#models summary').first().press('Enter')
-      assert.equal(await page.locator('#models details[open]').count(), 1)
-      await page.locator('#mcp figure summary').press('Space')
-      assert(await page.locator('#mcp pre').last().isVisible())
-      await page.locator('.requirements summary').press('Enter')
-      assert(await page.locator('.requirements p').first().isVisible())
+      await page.locator('#models summary').nth(1).press('Space')
+      assert.equal(await page.locator('#faq details[open]').count(), 1)
+      await page.locator('#models details p').nth(1).waitFor({ state: 'visible' })
+      await chooseTopic('privacy')
+      await currentTopic('privacy')
+      assert.equal(await page.locator('#faq details[open]').count(), 0)
+      // Let the disclosure reach its full height before testing page navigation.
+      for (const selector of ['#mcp > div details', '#mcp figure details', '.requirements']) {
+        await page.locator(selector + ' summary').press('Enter')
+        await page.waitForFunction((selector) => {
+          const content = document.querySelector<HTMLElement>(selector + '[open] > div')
+          return content && content.offsetHeight > 0 && content.offsetHeight === content.scrollHeight
+        }, selector)
+      }
       await page.waitForFunction(
         () =>
           !document.body.classList.contains('smooth') ||
@@ -248,6 +297,7 @@ for (const engine of [chromium, firefox, webkit]) {
         () =>
           scrollY === 0 && Math.abs(document.querySelector('header')!.getBoundingClientRect().top) < 1,
       )
+      if (width > 760) await page.locator('[data-watch]').hover()
       await page.locator('[data-watch]').click()
       await page.locator('dialog[open]').waitFor()
       await page.waitForFunction(
@@ -283,6 +333,11 @@ for (const engine of [chromium, firefox, webkit]) {
       await page.keyboard.press('Escape')
       await page.locator('dialog').waitFor({ state: 'hidden' })
       assert(await page.locator('[data-watch]').evaluate((el) => el === document.activeElement))
+      await chooseTopic('models')
+      await chooseTopic('privacy')
+      await page.goBack()
+      await page.locator('#models').waitFor({ state: 'visible' })
+      await currentTopic('models')
       assert.deepEqual(errors, [])
       if (audit)
         console.log(
@@ -304,6 +359,9 @@ for (const engine of [chromium, firefox, webkit]) {
     assert.equal(await plain.locator('.captions article:visible').count(), steps.length)
     await plain.locator('#faq summary').first().press('Enter')
     assert.equal(await plain.locator('#faq details[open]').count(), 1)
+    await plain.locator('.topics a[href="#models"]').click()
+    assert.equal(await plain.locator('.answers section:visible').count(), 1)
+    assert(await plain.locator('#models').isVisible())
     await plain.close()
     const fallback = await browser.newPage()
     fallback.setDefaultTimeout(6000)

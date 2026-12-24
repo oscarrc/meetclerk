@@ -1,0 +1,32 @@
+---
+interface Props {
+  label: string
+  name?: string
+  class?: string
+}
+const { label, name, class: className } = Astro.props
+---
+
+<details class={className} name={name}>
+  <summary>{label}</summary>
+  <div><slot /></div>
+</details>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    details::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition:
+        grid-template-rows 240ms cubic-bezier(0.22, 0.75, 0.25, 1),
+        content-visibility 240ms allow-discrete;
+    }
+    details[open]::details-content {
+      grid-template-rows: 1fr;
+    }
+    details > div {
+      overflow: hidden;
+      min-height: 0;
+    }
+  }
+</style>

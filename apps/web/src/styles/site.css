@@ -265,7 +265,6 @@ p {
   background: #ddcaff14;
   border-radius: 6px;
   color: var(--paper);
-  box-shadow: inset 3px 0 var(--accent);
 }
 .decision time {
   color: var(--accent);
@@ -1134,18 +1133,14 @@ blockquote {
   padding-bottom: 4px;
 }
 
-.topics {
-  align-self: start;
-  position: sticky;
-  top: 10svh;
-}
-.smooth .topics {
-  position: static;
+.topic-picker {
+  display: none;
 }
 .topics nav {
   display: grid;
-  max-width: 245px;
-  margin-top: 32px;
+  max-width: 270px;
+  margin: 32px 0 0 -12px;
+  gap: 4px;
   color: var(--soft);
 }
 .topics a {
@@ -1153,17 +1148,39 @@ blockquote {
   align-items: center;
   justify-content: space-between;
   min-height: 48px;
+  padding: 0 12px;
   gap: 6px;
+  border-radius: 6px;
 }
-.topics svg {
-  color: var(--accent);
+.topics nav svg {
+  opacity: 0;
   flex: none;
+  transform: translateX(-5px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topics a:not([aria-current]) svg {
+    transition:
+      opacity 140ms ease,
+      transform 180ms ease-out;
+  }
 }
 .faq section {
   scroll-margin-top: 10svh;
 }
-.faq section + section {
-  margin-top: 44px;
+/* Native fragment links also switch topics before scripts load or without JavaScript. */
+.answers:has([data-current]) section:not([data-current]),
+.answers:not(:has([data-current])):has(:target) section:not(:target, :has(:target)),
+.answers:not(:has([data-current], :target)) section:not(:first-child) {
+  display: none;
+}
+.topics a[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+  background: #b48aff14;
+}
+.topics a:is([aria-current], :hover, :focus-visible) svg {
+  opacity: 1;
+  transform: translateX(0);
 }
 .faq h3 {
   color: var(--accent);
@@ -1172,9 +1189,6 @@ blockquote {
 }
 .faq summary {
   padding: 17px 0;
-}
-.faq section:target h3 {
-  color: var(--paper);
 }
 #download .beta {
   font-size: 16px;
@@ -1218,13 +1232,78 @@ blockquote {
   .assistant figure {
     margin-top: 30px;
   }
-  .topics {
-    position: static;
+  .topics:has([aria-current]) nav,
+  .faq:has([aria-current]) h3 {
+    display: none;
+  }
+  .topics:has([aria-current]) .topic-picker {
+    display: flex;
+    align-items: center;
+    position: relative;
+    margin: 24px 0 16px;
+    color: var(--accent);
+  }
+  .topic-picker button,
+  .topic-picker [role='option'] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .topic-picker button {
+    width: 100%;
+    min-height: 50px;
+    padding: 0 16px;
+    border: 1px solid #ddcaff42;
+    border-radius: 10px;
+    background: #b48aff14;
+    font-weight: 550;
+  }
+  .topic-picker button[aria-expanded='true'] {
+    border-color: #ddcaff99;
+  }
+  .topic-picker button[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .topic-picker [role='listbox'] {
+    position: absolute;
+    z-index: 2;
+    inset: calc(100% + 6px) 0 auto;
+    max-height: 45svh;
+    overflow-y: auto;
+    padding: 5px;
+    border: 1px solid #ddcaff42;
+    border-radius: 12px;
+    background: #181420;
+    box-shadow: 0 12px 32px #0008;
+  }
+  .topic-picker [role='listbox'].above {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+  .topic-picker [role='option'] {
+    min-height: 46px;
+    padding: 0 11px;
+    border-radius: 7px;
+    color: var(--paper);
+  }
+  .topic-picker [aria-selected='true'] {
+    color: var(--accent);
+    background: #b48aff1a;
+    font-weight: 550;
+  }
+  .topic-picker [aria-selected='false'] svg {
+    visibility: hidden;
+  }
+  .topic-picker [role='option']:hover,
+  .topic-picker button:focus-visible + [role='listbox'] [data-active] {
+    background: #b48aff2b;
   }
   .topics nav {
     margin: 24px 0 44px;
     grid-template-columns: 1fr 1fr;
-    gap: 0 24px;
+    gap: 4px 10px;
     max-width: none;
     font-size: 14px;
   }

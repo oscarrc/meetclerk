@@ -4,6 +4,7 @@ import Page from '../layouts/Page.astro'
 import Brand from '../components/Brand.astro'
 import Recorder from '../components/Recorder.astro'
 import Tour from '../components/Tour.astro'
+import Disclosure from '../components/Disclosure.astro'
 import Assistant from '../components/Assistant.astro'
 import Questions from '../components/Questions.astro'
 const releases = 'https://github.com/oscarrc/meetclerk/releases'
@@ -17,7 +18,6 @@ const installers = [
     icon: faWindows.icon,
     type: 'x64 · EXE',
     requires: 'WebView2 runtime',
-    notice: 'Unsigned installer',
     file: 'Windows-x64.exe',
   },
   {
@@ -25,7 +25,6 @@ const installers = [
     icon: faApple.icon,
     type: 'Apple silicon · DMG',
     requires: 'macOS 14.6 or later',
-    notice: "Apple hasn't notarized this app",
     file: 'macOS-arm64.dmg',
   },
   {
@@ -33,7 +32,6 @@ const installers = [
     icon: faLinux.icon,
     type: 'x64 · AppImage',
     requires: 'PulseAudio or compatible PipeWire, plus parec',
-    notice: 'Unsigned AppImage',
     file: 'Linux-x64.AppImage',
   },
 ].map((platform) => {
@@ -162,7 +160,7 @@ const installers = [
         The beta is free. <a href="#pricing">Pricing and licensing</a>
       </p>
       <div class="installers">
-        {installers.map(({ name, type, url, icon, requires, notice }) => (
+        {installers.map(({ name, type, url, icon, requires }) => (
           <div>
             <a
               class="button"
@@ -192,7 +190,6 @@ const installers = [
               {type}
               {!url && (release.version ? ' · Pending' : ' · GitHub')}
               <span>{requires}</span>
-              <span>{notice}</span>
             </small>
           </div>
         ))}
@@ -202,8 +199,7 @@ const installers = [
           Waiting for an installer? <a href={releases}>Check previous releases</a>
         </p>
       )}
-      <details class="requirements">
-        <summary>System requirements and installation</summary>
+      <Disclosure class="requirements" label="System requirements and installation">
         <p>
           You can record without AI models. With 8 GB of RAM and 2 GB of free disk space, try Whisper
           Base and Qwen3 0.6B. With 12 GB of RAM and 4 GB free, try Whisper Small and Qwen3 4B. On
@@ -217,12 +213,7 @@ const installers = [
           Run a private audio test before an important call. So far, we've tested Linux audio with
           virtual devices. We still need to check audio and permissions on Windows and macOS hardware.
         </p>
-      </details>
-      <p>
-        <a href={release.version ? releases + '/tag/' + release.version : releases}>
-          {release.version ? release.version + ' · Release notes' : 'All releases on GitHub'}
-        </a>
-      </p>
+      </Disclosure>
     </section>
   </main>
   <footer class="wrap">
@@ -266,7 +257,7 @@ const installers = [
     download.setAttribute('aria-label', asset.getAttribute('aria-label')!)
     label.textContent = 'Download for ' + platform
     download.querySelector('svg')!.replaceWith(asset.querySelector('svg')!.cloneNode(true))
-    note.textContent = 'x64 · Unsigned ' + (platform === 'Windows' ? 'EXE' : 'AppImage')
+    note.textContent = 'x64 · ' + (platform === 'Windows' ? 'EXE' : 'AppImage')
   }
   if (note.textContent) {
     download.setAttribute('aria-describedby', note.id)

@@ -1,13 +1,39 @@
 ---
+import Disclosure from './Disclosure.astro'
 import { questions } from '../content'
 ---
 
 <section class="faq wrap" id="faq">
   <div class="topics">
     <h2>Common questions</h2>
+    <div class="topic-picker">
+      <button
+        type="button"
+        role="combobox"
+        aria-label="Question topic"
+        aria-controls="topic-options"
+        aria-expanded="false"
+        aria-haspopup="listbox"
+      >
+        <span>{questions[0].title}</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <div id="topic-options" role="listbox" aria-label="Question topic" hidden>
+        {questions.map(({ id, title }) => (
+          <div role="option" id={'topic-' + id} data-topic={id} aria-selected="false">
+            {title}
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 8l4 4 8-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+        ))}
+      </div>
+    </div>
     <nav aria-label="Question topics">
       {questions.map(({ id, title }) => (
-        <a href={'#' + id}>
+        <a href={'#' + id} aria-controls={id}>
           {title}
           <svg
             width="16"
@@ -20,23 +46,25 @@ import { questions } from '../content'
             stroke-linecap="round"
             stroke-linejoin="round"
           >
-            <path d="M3 3l10 10M4 13h9V4" />
+            <path d="M2 8h12M9 3l5 5-5 5" />
           </svg>
         </a>
       ))}
     </nav>
   </div>
-  <div>
+  <div class="answers">
     {questions.map(({ id, title, items }) => (
       <section id={id} tabindex="-1">
         <h3>{title}</h3>
         {items.map(([question, answer, anchor]) => (
-          <details>
-            <summary>{question}</summary>
+          <Disclosure name="faq-answer" label={question}>
             <p id={anchor}>{answer}</p>
-          </details>
+          </Disclosure>
         ))}
       </section>
     ))}
   </div>
 </section>
+<script>
+  import '../scripts/faq'
+</script>

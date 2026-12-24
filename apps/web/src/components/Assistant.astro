@@ -1,4 +1,5 @@
 ---
+import Disclosure from './Disclosure.astro'
 import demo from '../mcp.json'
 ---
 
@@ -14,8 +15,7 @@ import demo from '../mcp.json'
       and upcoming events. It can't edit your library or see private meetings, drafts, audio tests or
       calendars you've excluded.
     </p>
-    <details>
-      <summary>How to grant or revoke access</summary>
+    <Disclosure label="How to grant or revoke access">
       <p>
         Open Settings → Assistant access. Name the client and choose whether it can search and read
         transcript excerpts. Click Allow and copy configuration, then paste the configuration into the
@@ -26,7 +26,7 @@ import demo from '../mcp.json'
         keyword. To see recent requests or stop access, return to Assistant access. Click Revoke to block
         the client's next request.
       </p>
-    </details>
+    </Disclosure>
   </div>
   <figure>
     <figcaption>
@@ -42,15 +42,14 @@ import demo from '../mcp.json'
       </div>
     </div>
     <p class="reply">You agreed to keep the shortcut visible next to the search field.</p>
-    <details>
-      <summary>See what Meetclerk shared</summary>
+    <Disclosure label="See what Meetclerk shared">
       <p>From the Atlas design review summary</p>
       <pre>{demo.excerpt.replace(/^- |\*\*/g, "")}</pre>
       <p>
         <code>get_transcript</code> · 00:20 to 00:25
       </p>
       <pre>{demo.denied}</pre>
-    </details>
+    </Disclosure>
     <p class="notice">
       Summaries can quote what people said even if you turn off transcript access. Your assistant may
       send text it reads to a cloud service.
