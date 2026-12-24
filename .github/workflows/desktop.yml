@@ -95,7 +95,7 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.6'
           NO_STRIP: 'true'
-      - name: Verify the installed macOS app and launch it
+      - name: Verify the DMG and create the macOS update archive
         if: runner.os == 'macOS'
         run: bash .github/scripts/verify-macos.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
