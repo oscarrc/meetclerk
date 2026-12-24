@@ -12,7 +12,7 @@ pnpm --filter @meetclerk/web preview
 
 Set `SITE_URL` to the canonical origin before a public build. It defaults to http://localhost:4321 for local previews and controls the canonical URL, social metadata, structured data, robots file and sitemap. Serve `apps/web/dist` at the origin root with byte-range support for MP4 seeking.
 
-The Pages build reads GitHub’s latest full release and passes its tag and uploaded asset URLs to Astro in `MEETCLERK_RELEASE`. The static page links directly to installers for that tag. A missing installer appears as pending. If you add an installer after publication, run the Website workflow on `main` to rebuild the page.
+The Pages build reads GitHub’s latest full release and passes its tag and uploaded asset URLs to Astro in `MEETCLERK_RELEASE`. The static page links directly to installers for that tag. A missing installer appears as pending. Local builds without release metadata link to the releases page. The hero suggests a platform from the browser, and all three platforms remain available below. If you add an installer after publication, run the Website workflow on `main` to rebuild the page.
 
 ## Regenerate media
 
@@ -25,16 +25,33 @@ pnpm --filter @meetclerk/web waves
 
 The capture opens on Today and uses a real iCalendar file. It records a weekly sync, stops at the draft choices, then opens a previous design review in Timeline. The rest of the tour shows the summary, a saved notes edit, timestamp playback and search.
 
-The capture writes chapter start times and representative frames to `src/chapters.json`. Both players use these markers. The script checks that each poster matches the decoded first frame of its MP4. Review the footage after changing the desktop UI, especially the coordinates in `scripts/film.ts` and the crops in `scripts/variants.ts`.
+The capture extracts unzoomed stills and the recorder clip first. Then `scripts/direct.ts` applies eased camera moves, highlights and timing adjustments to the same silent recording. It produces both MP4 sizes, updates the seven chapter markers in `src/chapters.json` and regenerates the first-frame posters. The capture checks both posters against the decoded video. Review the coordinates in `scripts/film.ts`, crops in `scripts/variants.ts` and shots in `scripts/direct.ts` when the desktop UI changes.
+
+The pinned tour groups the film into four equal scroll intervals. Each stage in `src/content.ts` names its first chapter and its direct-navigation focus. The dialog keeps all seven chapters. Narrow screens, short windows, reduced motion and disabled JavaScript get four illustrated sections. A failed video request leaves chapter stills available.
+
+## MCP example
+
+The example uses the desktop capture’s Atlas summary. To repeat the tool calls from the repository root, run
+
+```sh
+cargo build --release -p meetclerk-core --bin meetclerk-mcp
+pnpm --filter @meetclerk/web exec node scripts/mcp-demo.ts
+```
+
+The script uses a disposable SQLite library and an isolated grant without transcripts. It calls the real stdio server and writes only the query, meeting title, summary excerpt and transcript refusal to `src/mcp.json`. Check the displayed assistant answer against that excerpt after regeneration. The website renders the example statically and never opens a visitor’s library or calls an AI service.
 
 ## Browser checks
 
 With the built preview running, use a second terminal. Set `QA_URL` for another preview origin. The social capture uses the actual page with navigation and buttons removed. Rebuild after generating it.
 
 ```sh
-pnpm --filter @meetclerk/web exec playwright install chromium firefox
+pnpm --filter @meetclerk/web exec playwright install chromium firefox webkit
 pnpm --filter @meetclerk/web social
 pnpm --filter @meetclerk/web test:browser
 ```
 
-Browser tests cover forward and reverse seeking, unavailable video, deferred requests, reduced motion, narrow screens, FAQ keyboard interaction and dialog playback. Chromium runs axe checks at desktop and mobile widths. Review screenshots under `.proof/site`.
+Linux WebKit needs the Playwright system libraries and GStreamer plugins for MP4 and H.264 playback, including the good plugin set and libav.
+
+The suite exercises Chromium, Firefox and WebKit at seven viewport and motion combinations each. It checks rapid and reverse scrolling, direct chapter jumps, keyboard navigation, dialog focus return, delayed and failed media, reduced motion, no JavaScript and horizontal overflow. Chromium runs axe on desktop and mobile. Review screenshots under `.proof/site`.
+
+The Chromium log includes local largest contentful paint, layout shifts without recent input and the longest observed interaction duration. These samples help spot regressions. Real-user Core Web Vitals, including the 75th percentile for interaction to next paint, require field data.

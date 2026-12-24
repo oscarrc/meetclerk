@@ -1,3 +1,4 @@
+import { excerpt, summary } from './atlas.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -20,22 +21,6 @@ const lines = [
   'Friday works. I’ll book the sessions and share the interview guide.',
   'Great. Let’s check the results together on Monday before we ship.',
 ]
-const excerpt =
-  'The team agreed on a simpler workspace for Atlas and a final round of usability testing.'
-const summary = `${excerpt}
-
-## Key decisions
-
-- **Navigation.** Collapse the sidebar by default and put recent projects first.
-- **Search.** Keep the keyboard shortcut visible beside the search field.
-
-## Next steps
-
-| Task | Owner | Due |
-| --- | --- | --- |
-| Update the workspace prototype | Maya | Today |
-| Run the usability sessions | Luca | Friday |
-| Review the findings | Team | Monday |`
 const audio: Buffer[] = []
 let frames = 0
 const segments = lines.map((text, i) => {

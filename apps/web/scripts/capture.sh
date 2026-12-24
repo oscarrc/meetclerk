@@ -24,4 +24,6 @@ timeout 15 xdotool search --sync --onlyvisible --name '^Meetclerk$' windowfocus 
 sleep 2
 node scripts/film.ts "$profile"
 node scripts/variants.ts
+mv public/media/tour-1840.mp4 "$profile/master.mp4"
+node scripts/direct.ts "$profile/master.mp4"
 node scripts/verify-posters.ts

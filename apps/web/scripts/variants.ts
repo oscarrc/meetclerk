@@ -49,3 +49,20 @@ execFileSync('ffmpeg', [
   '+faststart',
   'public/media/recorder.mp4',
 ])
+
+execFileSync('ffmpeg', [
+  '-y',
+  '-loglevel',
+  'error',
+  '-ss',
+  String(marks.timeline.at - 1.4),
+  '-i',
+  'public/media/tour-1840.mp4',
+  '-frames:v',
+  '1',
+  '-vf',
+  'crop=800:332:452:232',
+  '-q:v',
+  '96',
+  'public/media/retention.webp',
+])

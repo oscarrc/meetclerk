@@ -1,0 +1,44 @@
+---
+import { questions } from '../content'
+---
+
+<section class="faq wrap" id="faq">
+  <div class="topics">
+    <h2>
+      Common <em>questions.</em>
+    </h2>
+    <nav aria-label="Question topics">
+      {questions.map(({ id, title }) => (
+        <a href={'#' + id}>
+          {title}
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 3l10 10M4 13h9V4" />
+          </svg>
+        </a>
+      ))}
+    </nav>
+  </div>
+  <div>
+    {questions.map(({ id, title, items }) => (
+      <section id={id} tabindex="-1">
+        <h3>{title}</h3>
+        {items.map(([question, answer]) => (
+          <details>
+            <summary>{question}</summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </section>
+    ))}
+  </div>
+</section>

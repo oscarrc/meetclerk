@@ -1,9 +1,10 @@
 ---
-import { chapters } from '../content'
+import { chapters, steps } from '../content'
+const { overview = false } = Astro.props
 ---
 
-<div class="chapters" role="group" aria-label="Tour chapters">
-  {chapters.map(({ label, name }) => (
+<div class="chapters" role="group" aria-label={overview ? 'Tour stages' : 'Walkthrough chapters'}>
+  {(overview ? steps : chapters).map(({ label, name }) => (
     <button type="button" data-chapter={name}>
       {label}
     </button>

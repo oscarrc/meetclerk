@@ -4,15 +4,34 @@ import Page from '../layouts/Page.astro'
 import Brand from '../components/Brand.astro'
 import Recorder from '../components/Recorder.astro'
 import Tour from '../components/Tour.astro'
-import { questions } from '../content'
+import Assistant from '../components/Assistant.astro'
+import Questions from '../components/Questions.astro'
 const releases = 'https://github.com/oscarrc/meetclerk/releases'
 const release: { version: string | null; assets: string[] } = JSON.parse(
   process.env.MEETCLERK_RELEASE || '{"version":null,"assets":[]}',
 )
 const installers = [
-  { name: 'Windows', icon: faWindows.icon, type: 'x64 · EXE', ext: '.exe' },
-  { name: 'macOS', icon: faApple.icon, type: 'Apple silicon · DMG', ext: '.dmg' },
-  { name: 'Linux', icon: faLinux.icon, type: 'x64 · AppImage', ext: '.AppImage' },
+  {
+    name: 'Windows',
+    icon: faWindows.icon,
+    type: 'x64 · EXE',
+    requires: 'WebView2 runtime',
+    ext: '.exe',
+  },
+  {
+    name: 'macOS',
+    icon: faApple.icon,
+    type: 'Apple silicon · DMG',
+    requires: 'macOS 14.6 or later',
+    ext: '.dmg',
+  },
+  {
+    name: 'Linux',
+    icon: faLinux.icon,
+    type: 'x64 · AppImage',
+    requires: 'PulseAudio or compatible PipeWire, plus parec',
+    ext: '.AppImage',
+  },
 ].map((platform) => {
   const url = release.assets.find(
     (asset) =>
@@ -28,10 +47,11 @@ const installers = [
     <nav aria-label="Main">
       <a href="#tour">Product tour</a>
       <a href="#local">Privacy</a>
+      <a href="#mcp">MCP</a>
       <a href="#faq">FAQ</a>
     </nav>
     <a class="button small" href="#download">
-      Get Meetclerk <span aria-hidden="true">↗</span>
+      Download beta
     </a>
   </header>
   <main id="main">
@@ -40,8 +60,8 @@ const installers = [
         Meetings, <em>remembered.</em>
       </h1>
       <p>
-        Record, transcribe and search your meetings. <br />
-        Everything runs on your computer. No bot joins the call.
+        Your local-first AI meeting assistant. <br />
+        Transcribe, summarize and search meetings by meaning, privately on your computer.
       </p>
       <div class="actions">
         <a class="button" href="#download" id="primary-download">
@@ -58,7 +78,7 @@ const installers = [
           >
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
           </svg>
-          <span>Downloads</span>
+          <span>Get Meetclerk</span>
         </a>
         <a class="watch" href="#tour" data-watch>
           <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -68,6 +88,9 @@ const installers = [
           Watch demo
         </a>
       </div>
+      <a class="options" href="#download">
+        All platforms and requirements
+      </a>
     </div>
     <Tour />
     <section class="local wrap" id="local">
@@ -77,51 +100,61 @@ const installers = [
           <br />
           <em>Your copy.</em>
         </h2>
-        <Recorder />
+        <div class="privacy-demo">
+          <Recorder />
+          <img
+            class="retention"
+            width="800"
+            height="332"
+            loading="lazy"
+            src="/media/retention.webp"
+            alt="After recording, mark the meeting private, keep audio, keep text only or discard it."
+          />
+        </div>
       </div>
       <div class="details">
-        <h3>Record on your terms</h3>
+        <h3>Listen before you record</h3>
         <p>
-          Start from a calendar event or use a shortcut. When the scheduled time is up, Meetclerk reminds
-          you and keeps recording until you stop.
+          Run a private audio test to check both channels. Your computer can capture other sounds,
+          including notifications. Get everyone’s permission before you start.
         </p>
         <h3>Choose what stays</h3>
         <p>
-          Save the recording for playback, keep just the text or discard the draft. Export your summary
-          and notes as Markdown.
+          Keep the audio for playback, discard the draft or keep just the text. Meetclerk waits until the
+          transcript and summary are saved before deleting the audio.
         </p>
-        <h3>Run your own models</h3>
+        <h3>Process meetings on your computer</h3>
         <p>
-          Pick a Whisper model for transcription and Qwen for summaries. Once installed, both work
-          offline. No Meetclerk account required.
+          Whisper transcribes, Qwen3 summarizes and MiniLM finds related passages. Installed models work
+          offline without a Meetclerk account. Calendar connections and assistant access are optional.
         </p>
       </div>
     </section>
-    <section class="faq wrap" id="faq">
-      <h2>Questions</h2>
-      <div>
-        {questions.map(([question, answer]) => (
-          <details>
-            <summary>{question}</summary>
-            <p>{answer}</p>
-          </details>
-        ))}
-      </div>
-    </section>
+    <Assistant />
+    <Questions />
     <section id="download">
       <h2>
         Remember the <em>details.</em>
       </h2>
 
+      <p class="beta">
+        Download the beta for free. No subscription required. <a href="#access">Pricing and licensing</a>
+      </p>
       <div class="installers">
-        {installers.map(({ name, type, url, icon }) => (
+        {installers.map(({ name, type, url, icon, requires }) => (
           <div>
             <a
               class="button"
               data-platform={name}
-              aria-disabled={!url || undefined}
-              href={url}
-              aria-label={url ? 'Download for ' + name + ' · ' + type : undefined}
+              aria-disabled={(release.version && !url) || undefined}
+              href={url ?? (release.version ? undefined : releases)}
+              aria-label={
+                url
+                  ? 'Download for ' + name + ' · ' + type
+                  : release.version
+                    ? undefined
+                    : 'Find the ' + name + ' installer on GitHub'
+              }
             >
               <svg
                 width="20"
@@ -136,21 +169,38 @@ const installers = [
             </a>
             <small>
               {type}
-              {!url && ' · Pending'}
+              {!url && (release.version ? ' · Pending' : ' · GitHub')}
+              <span>{requires}</span>
             </small>
           </div>
         ))}
       </div>
-      {release.version && (
+      <details class="requirements">
+        <summary>Hardware and installation</summary>
         <p>
-          <a href={releases + '/tag/' + release.version}>{release.version} · Release notes</a>
+          Recording works without AI models. With 8 GB of RAM and 2 GB free, setup suggests Whisper Base
+          and Qwen3 0.6B. With 12 GB of RAM and 4 GB free, it suggests Whisper Small and Qwen3 4B. Below
+          those thresholds, try Whisper Tiny and Key excerpts. Setup uses these figures to recommend
+          models.
         </p>
-      )}
+        <p>
+          Windows and Linux packages are unsigned. The macOS app lacks Apple notarization. On Linux, mark
+          the AppImage executable. Debian and Ubuntu include parec in pulseaudio-utils.
+        </p>
+        <p>
+          Linux audio has been tested with virtual devices. Windows and macOS still need hands-on audio
+          and permission checks. Run a private audio test before an important call.
+        </p>
+      </details>
+      <p>
+        <a href={release.version ? releases + '/tag/' + release.version : releases}>
+          {release.version ? release.version + ' · Release notes' : 'All releases on GitHub'}
+        </a>
+      </p>
     </section>
   </main>
   <footer class="wrap">
     <Brand />
-    <a href="#faq">FAQ</a>
     <span class="credit">
       Made with
       <svg role="img" aria-label="love" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
@@ -166,7 +216,7 @@ const installers = [
 <script>
   const ua = navigator.userAgent
   const platform =
-    /Android|iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)
+    /Android|iPhone|iPad|CrOS|Mobile/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)
       ? null
       : /Windows/.test(ua)
         ? 'Windows'
@@ -177,14 +227,14 @@ const installers = [
             : null
   const asset = document.querySelector<HTMLAnchorElement>('[data-platform="' + platform + '"]')
   const download = document.querySelector<HTMLAnchorElement>('#primary-download')!
-  if (asset) {
-    if (asset.hasAttribute('href')) {
+  if (asset?.href && !/Linux (arm|aarch)|Windows NT .*(ARM|WOW64; ARM)/i.test(ua)) {
+    asset.classList.add('suggested')
+    const direct = asset.href.includes('/download/')
+    if (direct) {
       download.href = asset.href
       download.setAttribute('aria-label', asset.getAttribute('aria-label')!)
-    } else {
-      download.setAttribute('aria-label', asset.dataset.platform! + ' download options')
     }
-    download.querySelector('span')!.textContent = asset.dataset.platform!
+    download.querySelector('span')!.textContent = (direct ? 'Download for ' : 'Get for ') + platform
     download.querySelector('svg')!.replaceWith(asset.querySelector('svg')!.cloneNode(true))
   }
 </script>

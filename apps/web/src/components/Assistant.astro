@@ -1,0 +1,60 @@
+---
+import demo from '../mcp.json'
+---
+
+<section id="mcp" class="assistant wrap">
+  <div>
+    <h2>
+      Ask your <em>assistant.</em>
+    </h2>
+    <p>
+      Connect a compatible AI assistant to your meeting library through the Model Context Protocol (MCP).
+      It can look up a decision while you work in another app.
+    </p>
+    <p>
+      Access is off by default. Each client gets read-only access to meeting details, summaries and
+      upcoming events. Private meetings, pending drafts, audio tests and excluded calendars stay hidden.
+    </p>
+    <details>
+      <summary>Connect or revoke a client</summary>
+      <p>
+        In Settings → Assistant access, name the client and decide whether to include transcript search
+        and excerpts. Choose Allow and copy configuration, then paste it into the client’s MCP settings.
+        Keep the token private. Anyone with a copy has the same access.
+      </p>
+      <p>
+        The client starts a local server over standard input and output, even if Meetclerk is closed. MCP
+        search uses keywords only. Review recent activity in Settings and choose Revoke to stop access on
+        the next request.
+      </p>
+    </details>
+  </div>
+  <figure>
+    <figcaption>
+      Codex with Meetclerk <span>Atlas sample meeting</span>
+    </figcaption>
+    <blockquote>“What did we decide about the keyboard shortcut?”</blockquote>
+    <div class="exchange">
+      <div class="trace">
+        <code>search_meetings</code> “{demo.query}”
+      </div>
+      <div class="trace">
+        <code>get_meeting</code> {demo.title}
+      </div>
+    </div>
+    <p class="reply">The team agreed to keep the keyboard shortcut visible beside the search field.</p>
+    <details>
+      <summary>See what Meetclerk shared</summary>
+      <p>From the Atlas sample summary</p>
+      <pre>{demo.excerpt.replace(/^- |\*\*/g, "")}</pre>
+      <p>
+        <code>get_transcript</code> · 00:20–00:25
+      </p>
+      <pre>{demo.denied}</pre>
+    </details>
+    <p class="notice">
+      Summaries can quote speech even with transcripts off. An external assistant may send retrieved text
+      to a cloud service.
+    </p>
+  </figure>
+</section>

@@ -14,11 +14,12 @@ async function move(a: number, b: number, ms = 850) {
   const t = performance.now()
   for (;;) {
     const p = Math.min(1, (performance.now() - t) / ms)
-    const s = p * p * (3 - 2 * p)
+    const s = p ** 3 * (10 - 15 * p + 6 * p * p)
+    const bend = Math.min(42, Math.hypot(a - prev[0], b - prev[1]) * 0.05)
     x(
       'mousemove',
       Math.round(prev[0] + s * (a - prev[0])),
-      Math.round(prev[1] + s * (b - prev[1]) - Math.sin(p * Math.PI) * 42),
+      Math.round(prev[1] + s * (b - prev[1]) - Math.sin(s * Math.PI) * bend),
     )
     if (p === 1) break
     await wait(14)
@@ -140,45 +141,35 @@ const duration = Number(
 )
 writeFileSync('src/chapters.json', JSON.stringify({ duration, marks }, null, 2) + '\n')
 console.log(duration, marks)
-for (const width of [1840, 1150]) {
-  const video = out + 'tour-' + width + '.mp4'
+const video = out + 'tour-1840.mp4'
+ff(
+  '-i',
+  input,
+  '-vf',
+  'scale=1840:-2:flags=lanczos,format=yuv420p',
+  '-an',
+  '-c:v',
+  'libx264',
+  '-preset',
+  'fast',
+  '-crf',
+  '12',
+  '-threads',
+  '6',
+  video,
+)
+for (const [name, cue] of Object.entries(marks)) {
   ff(
+    '-ss',
+    String(cue.focus),
     '-i',
-    input,
-    '-vf',
-    'scale=' + width + ':-2:flags=lanczos,format=yuv420p',
-    '-an',
-    '-c:v',
-    'libx264',
-    '-preset',
-    'fast',
-    '-crf',
-    '18',
-    '-g',
-    '18',
-    '-threads',
-    '6',
-    '-movflags',
-    '+faststart',
     video,
+    '-frames:v',
+    '1',
+    '-vf',
+    'format=rgb24,format=bgra',
+    '-lossless',
+    '1',
+    out + name + '-1840.webp',
   )
-  for (const [name, time] of Object.entries({
-    today: 0,
-    ...Object.fromEntries(Object.entries(marks).map(([name, cue]) => [name, cue.focus])),
-  })) {
-    if (width === 1150 && name !== 'today') continue
-    ff(
-      '-ss',
-      String(time),
-      '-i',
-      video,
-      '-frames:v',
-      '1',
-      '-vf',
-      'format=rgb24,format=bgra',
-      '-lossless',
-      '1',
-      out + name + '-' + width + '.webp',
-    )
-  }
 }

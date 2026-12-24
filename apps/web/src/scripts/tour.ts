@@ -1,96 +1,100 @@
 import { duration, marks } from '../chapters.json'
-const cues = Object.entries(marks).map(([name, times]) => ({ name, ...times }))
-const buttons = [...document.querySelectorAll<HTMLButtonElement>('.stage [data-chapter]')]
-const playerButtons = [...document.querySelectorAll<HTMLButtonElement>('dialog [data-chapter]')]
-function chapterAt(time: number) {
-  return cues.reduce((index, cue, i) => (time >= cue.at ? i : index), 0)
-}
-function highlight(controls: HTMLButtonElement[], index: number) {
-  controls.forEach((button, i) => button.setAttribute('aria-current', String(i === index)))
-}
+
 const tour = document.querySelector<HTMLElement>('#tour')!
 const screen = tour.querySelector<HTMLElement>('.screen')!
 const poster = screen.querySelector('img')!
 const video = screen.querySelector('video')!
 const captions = [...tour.querySelectorAll('article')]
-const dialog = document.querySelector('dialog')!
-const player = dialog.querySelector('video')!
+const buttons = [...tour.querySelectorAll<HTMLButtonElement>('[data-chapter]')]
 const motion = matchMedia(
   '(min-width:761px) and (min-height:620px) and (prefers-reduced-motion:no-preference)',
 )
 const source = () => '/media/tour-' + (poster.currentSrc.includes('1840') ? 1840 : 1150) + '.mp4'
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
-let frame = 0,
-  target = 0,
-  active = -1,
-  failed = false
-let start = 0,
-  height = 0,
-  scale = 1
-
-function seek() {
-  if (!motion.matches || !Number.isFinite(video.duration) || video.seeking || failed) return
-  const time = Math.min(target, video.duration - 0.05)
-  if (Math.abs(video.currentTime - time) > 0.032) video.currentTime = time
-  else if (video.readyState >= 2) screen.classList.toggle('ready', scrollY >= start)
+const steps = captions.map(({ dataset }) => ({
+  at: marks[dataset.start as keyof typeof marks].at,
+  focus: marks[dataset.focus as keyof typeof marks].focus,
+  still: '/media/' + dataset.focus + '-1840.webp',
+}))
+function select(controls: HTMLButtonElement[], index: number) {
+  controls.forEach((button, i) => button.setAttribute('aria-current', String(i === index)))
 }
-// The right edge anchors the meeting pane, so the sidebar slides out as one unit.
-const shots = [
-  { start: marks.recording.at + 0.35, end: marks.recording.focus + 0.9, zoom: 1.28, x: 100, y: 100 },
-  { start: marks.summary.at + 0.35, end: marks.transcript.at, zoom: 1.28, x: 100, y: 0 },
-  { start: marks.search.at + 0.35, end: Infinity, zoom: 1.48, x: 50, y: 50 },
-]
 
-function focusWindow(time: number) {
-  const shot = shots.find((shot) => time >= shot.start && time < shot.end)
-  if (!shot) {
-    video.style.transform = ''
-    return
+// Each stage gets equal scroll distance regardless of its length in the film.
+function end(i: number) {
+  return steps[i + 1]?.at ?? duration
+}
+let start = 0,
+  distance = 0,
+  scale = 1,
+  frame = 0
+let target = 0,
+  active = -1,
+  failed = false,
+  watchdog = 0
+const still = new Image()
+still.alt = ''
+still.hidden = true
+screen.append(still)
+
+function display(index: number) {
+  if (index === active) return
+  active = index
+  select(buttons, index)
+  captions.forEach((caption, i) => caption.classList.toggle('active', i === index))
+  if (failed) still.src = steps[index].still
+}
+
+// Coalesce wheel, scrollbar and chapter jumps into a single outstanding seek.
+// Commit the caption and current button together with the decoded frame.
+function seek() {
+  if (failed || !motion.matches || video.seeking || !Number.isFinite(video.duration)) return
+  const decoded = video.currentTime
+  const needsSeek = Math.abs(decoded - target) > 0.016
+  if (video.readyState >= 2 && scrollY >= start - 1) {
+    display(steps.findLastIndex((step) => (needsSeek ? decoded : target) >= step.at))
+    screen.classList.add('ready')
   }
-  const { start, end, zoom, x, y } = shot
-  const ramp = clamp(Math.min((time - start) / 1.1, (end - time) / 0.8))
-  const strength = ramp * ramp * (3 - 2 * ramp)
-  video.style.transformOrigin = x + '% ' + y + '%'
-  video.style.transform = 'scale(' + (1 + (zoom - 1) * strength) + ')'
+  if (needsSeek) video.currentTime = target
 }
 function draw() {
   frame = 0
   if (!motion.matches) return
+  if (scrollY > start + distance + innerHeight) return
   const tilt = clamp(1 - scrollY / start)
-  const progress = clamp((scrollY - start) / (height - innerHeight))
   const zoom = 1 + (scale - 1) * tilt
   screen.style.transform = `rotateX(${tilt * 14}deg) rotateY(${tilt * -6}deg) rotateZ(${tilt * 1.6}deg) scale(${zoom})`
-  target = progress * duration
-  const chapter = chapterAt(target)
-  focusWindow(target)
-  if (chapter !== active) {
-    active = chapter
-    highlight(buttons, active)
-    captions.forEach((c, i) => c.classList.toggle('active', i === active))
-    if (failed) {
-      const name = captions[active].dataset.name
-      poster.alt = captions[active].querySelector('img')!.alt
-      poster.srcset = ''
-      poster.src = '/media/' + name + '-1840.webp'
-    }
+  if (scrollY < start - 1) {
+    screen.classList.remove('ready')
+    still.hidden = true
+    display(0)
   }
-  if (failed) return
-  if (tilt < 0.85 && !video.src) {
+  if (tilt >= 0.85) return
+  const position = clamp((scrollY - start) / distance) * steps.length
+  const index = Math.min(steps.length - 1, Math.floor(position))
+  const at = steps[index].at
+  target = Math.min(duration - 0.05, at + (position - index) * (end(index) - at))
+  if (failed) {
+    display(index)
+    still.hidden = scrollY < start - 1
+    return
+  }
+  if (!video.src) {
     video.preload = 'auto'
     video.src = source()
-    video.load()
   }
   seek()
 }
 function queue() {
-  if (!frame) frame = requestAnimationFrame(draw)
+  if (!frame && motion.matches) frame = requestAnimationFrame(draw)
 }
 function setup() {
   tour.classList.toggle('motion', motion.matches)
   if (!motion.matches) {
     screen.style.transform = ''
-    video.style.transform = ''
     screen.classList.remove('ready')
+    still.hidden = true
+    clearTimeout(watchdog)
     if (video.src) {
       video.removeAttribute('src')
       video.load()
@@ -98,12 +102,10 @@ function setup() {
     return
   }
   start = tour.getBoundingClientRect().top + scrollY
-  height = tour.offsetHeight
+  distance = tour.offsetHeight - tour.querySelector<HTMLElement>('.stage')!.offsetHeight
   scale = Math.min(0.955, (innerWidth * 0.79) / screen.offsetWidth)
   draw()
 }
-video.addEventListener('loadeddata', queue)
-video.addEventListener('seeked', seek)
 function fallback() {
   if (!motion.matches || failed) return
   failed = true
@@ -111,57 +113,111 @@ function fallback() {
   screen.classList.remove('ready')
   queue()
 }
-video.addEventListener('error', fallback)
-// A stalled decoder can leave a perfectly valid source stuck on the poster.
-let watchdog: number
 function watchMedia() {
   clearTimeout(watchdog)
-  watchdog = window.setTimeout(fallback, 3000)
+  watchdog = window.setTimeout(fallback, 4000)
 }
+video.addEventListener('error', fallback)
 video.addEventListener('loadstart', watchMedia)
 video.addEventListener('seeking', watchMedia)
-video.addEventListener('loadeddata', () => clearTimeout(watchdog))
-video.addEventListener('seeked', () => clearTimeout(watchdog))
-video.addEventListener('emptied', () => clearTimeout(watchdog))
+for (const event of ['loadeddata', 'seeked']) {
+  video.addEventListener(event, () => {
+    clearTimeout(watchdog)
+    queue()
+  })
+}
 motion.addEventListener('change', setup)
 window.addEventListener('resize', setup)
 window.addEventListener('scroll', queue, { passive: true })
 buttons.forEach((button, i) =>
   button.addEventListener('click', () => {
-    scrollTo({ top: start + ((height - innerHeight) * cues[i].focus) / duration, behavior: 'instant' })
+    const { at, focus } = steps[i]
+    const fraction = (i + (focus - at) / (end(i) - at)) / steps.length
+    scrollTo({ top: start + distance * fraction, behavior: 'instant' })
   }),
 )
-playerButtons.forEach((button, i) =>
-  button.addEventListener('click', () => {
-    player.currentTime = cues[i].at
-    highlight(playerButtons, i)
-    if (player.paused) player.play().catch(() => {})
-  }),
-)
-player.addEventListener('timeupdate', () => highlight(playerButtons, chapterAt(player.currentTime)))
+display(0)
 setup()
 document.fonts.ready.then(setup)
-for (const link of document.querySelectorAll('[data-watch]')) {
-  link.addEventListener('click', (event) => {
-    if (!player.canPlayType('video/mp4')) return
-    event.preventDefault()
-    dialog.showModal()
-    player.src = source()
-    player.play().catch(() => {})
+
+const dialog = document.querySelector('dialog')!
+const player = dialog.querySelector('video')!
+const slide = dialog.querySelector('img')!
+const status = dialog.querySelector('[role=status]')!
+const cues = Object.entries(marks)
+const playerButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-chapter]')]
+const descriptions = [...dialog.querySelectorAll('p')]
+let current = 0,
+  pending = 0,
+  timeout = 0
+function chapter(i: number) {
+  current = i
+  select(playerButtons, i)
+  descriptions.forEach((p, index) => (p.hidden = index !== i))
+  if (!slide.hidden) slide.src = '/media/' + cues[i][0] + '-1840.webp'
+}
+function slides() {
+  clearTimeout(timeout)
+  if (!dialog.open) return
+  player.pause()
+  player.removeAttribute('src')
+  player.load()
+  player.hidden = true
+  slide.hidden = false
+  status.textContent = 'Video unavailable. Choose a chapter to view a still.'
+  chapter(current)
+}
+function play() {
+  player.play().catch(() => {
+    if (dialog.open && !player.error && player.paused && slide.hidden)
+      status.textContent = 'Press play to start the walkthrough.'
   })
 }
+playerButtons.forEach((button, i) =>
+  button.addEventListener('click', () => {
+    chapter(i)
+    if (!slide.hidden) return
+    pending = cues[i][1].at
+    if (player.readyState >= 1) player.currentTime = pending
+    if (player.paused) play()
+  }),
+)
+player.addEventListener('loadedmetadata', () => {
+  if (pending) player.currentTime = pending
+})
+player.addEventListener('timeupdate', () => {
+  if (!dialog.open || !slide.hidden || player.seeking || player.readyState < 2) return
+  const i = cues.findLastIndex(([, cue]) => player.currentTime >= cue.at)
+  if (i >= 0 && i !== current) chapter(i)
+})
+player.addEventListener('waiting', () => {
+  if (dialog.open && slide.hidden) status.textContent = 'Loading walkthrough…'
+})
+player.addEventListener('canplay', () => {
+  clearTimeout(timeout)
+  if (slide.hidden) status.textContent = ''
+})
+player.addEventListener('error', slides)
+document.querySelector('[data-watch]')!.addEventListener('click', (event) => {
+  event.preventDefault()
+  pending = 0
+  player.poster = poster.currentSrc || poster.src
+  player.hidden = false
+  slide.hidden = true
+  chapter(0)
+  dialog.showModal()
+  if (!player.canPlayType('video/mp4')) return slides()
+  status.textContent = 'Loading walkthrough…'
+  timeout = window.setTimeout(slides, 12000)
+  player.src = source()
+  play()
+})
 dialog.addEventListener('close', () => {
+  clearTimeout(timeout)
   player.pause()
   player.removeAttribute('src')
   player.load()
 })
 dialog.addEventListener('click', (e) => {
   if (e.target === dialog) dialog.close()
-})
-
-player.addEventListener('error', () => {
-  if (!dialog.open) return
-  dialog.close()
-  fallback()
-  tour.scrollIntoView()
 })

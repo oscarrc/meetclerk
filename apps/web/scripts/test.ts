@@ -1,5 +1,6 @@
 import timing from '../src/chapters.json' with { type: 'json' }
-import { chromium, firefox, type Page } from 'playwright'
+import { steps, chapters } from '../src/content.ts'
+import { chromium, firefox, webkit, type Page } from 'playwright'
 import { AxeBuilder } from '@axe-core/playwright'
 import { strict as assert } from 'node:assert'
 import { mkdirSync } from 'node:fs'
@@ -14,13 +15,52 @@ async function go(page: Page, fraction: number) {
     scrollTo(0, el.getBoundingClientRect().top + scrollY + (el.clientHeight - innerHeight) * percent)
   }, fraction)
 }
-for (const engine of [chromium, firefox]) {
+async function synced(page: Page, index: number, time: number) {
+  await page.waitForFunction(
+    ({ name, time }) => {
+      const v = document.querySelector<HTMLVideoElement>('.screen video')!
+      return (
+        v.readyState >= 2 &&
+        !v.seeking &&
+        Math.abs(v.currentTime - time) < 0.1 &&
+        v.parentElement?.classList.contains('ready') &&
+        document.querySelector('.stage [aria-current=true]')?.getAttribute('data-chapter') === name &&
+        document.querySelector('.captions .active')?.getAttribute('data-name') === name
+      )
+    },
+    { name: steps[index].name, time },
+    { timeout: 6000 },
+  )
+  assert.equal(await page.locator('.captions article:visible').count(), 1)
+}
+function watchVitals() {
+  const values = { lcp: 0, cls: 0, longestInteraction: 0 }
+  Object.assign(window, { values })
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) values.lcp = Math.round(entry.startTime)
+  }).observe({ type: 'largest-contentful-paint', buffered: true })
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+      if ('hadRecentInput' in entry && !entry.hadRecentInput && 'value' in entry)
+        values.cls += Number(entry.value)
+    }
+  }).observe({ type: 'layout-shift', buffered: true })
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+      if ('interactionId' in entry && entry.interactionId)
+        values.longestInteraction = Math.max(values.longestInteraction, entry.duration)
+    }
+  }).observe({ type: 'event', durationThreshold: 16 } as PerformanceObserverInit)
+}
+
+for (const engine of [chromium, firefox, webkit]) {
   const browser = await engine.launch()
   try {
     for (const [width, height, reduce] of [
       [1440, 900, false],
       [1280, 720, false],
       [820, 1180, false],
+      [761, 620, false],
       [390, 844, false],
       [320, 640, false],
       [1280, 900, true],
@@ -30,7 +70,10 @@ for (const engine of [chromium, firefox]) {
         reducedMotion: reduce ? 'reduce' : 'no-preference',
       })
       const page = await ctx.newPage()
+      page.setDefaultTimeout(7500)
       const name = engine.name() + '-' + width + 'x' + height
+      const audit = engine === chromium && [1440, 390].includes(width)
+      if (audit) await page.addInitScript(watchVitals)
       const errors: string[] = []
       page.on('pageerror', (err) => errors.push(err.message))
       const video: string[] = []
@@ -42,53 +85,43 @@ for (const engine of [chromium, firefox]) {
       await page.screenshot({ path: proof + '/' + name + '.png' })
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, name)
       assert.equal(video.length, 0, 'videos requested before tour')
-      if (engine === chromium && [1440, 390].includes(width)) {
-        const audit = await new AxeBuilder({ page })
+      assert.equal(await page.locator('footer a[href="#faq"],footer a[href="#mcp"]').count(), 0)
+      if (audit) {
+        const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
           .analyze()
         assert.deepEqual(
-          audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+          results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
           [],
         )
-        console.log('axe passed', width, 'rules', audit.passes.length)
+        console.log('axe passed', width, 'rules', results.passes.length)
       }
       if (width > 760 && !reduce) {
-        const chapters = Object.entries(marks)
-        for (const [chapter, cue] of [...chapters, chapters[1]]) {
-          const fraction = cue.focus / duration
-          await go(page, fraction)
-          await page.waitForFunction(
-            (t) => {
-              const v = document.querySelector('video')!
-              return (
-                v.readyState >= 2 &&
-                !v.seeking &&
-                Math.abs(v.currentTime / v.duration - t) < 0.012 &&
-                v.parentElement?.classList.contains('ready')
-              )
-            },
-            fraction,
-            { timeout: 5000 },
+        for (const i of [0, 1, 2, 3, 2, 1, 0]) {
+          const at = marks[steps[i].start].at
+          const end = steps[i + 1] ? marks[steps[i + 1].start].at : duration
+          await go(page, (i + 0.5) / steps.length)
+          await synced(page, i, (at + end) / 2)
+        }
+        for (const pos of [0.9, 0.38, 0.72, 0.01, 0.95, 0.625]) await go(page, pos)
+        await synced(page, 2, (marks.notes.at + marks.search.at) / 2)
+        for (const i of [3, 0, 2, 1]) {
+          await page.locator('.stage [data-chapter="' + steps[i].name + '"]').press('Enter')
+          await synced(page, i, marks[steps[i].focus].focus)
+          assert(
+            await page
+              .locator('article.active')
+              .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight + 1),
+            name,
           )
-          await page.waitForSelector('article.active[data-name="' + chapter + '"]')
-          assert.equal(
-            await page.locator('.stage [aria-current="true"]').getAttribute('data-chapter'),
-            chapter,
-          )
-          if (width === 1440 || chapter === 'notes') {
-            await page.waitForTimeout(330)
-            await page.screenshot({ path: proof + '/' + name + '-' + chapter + '.png' })
+          if (width === 1440 || width === 761) {
+            await page.waitForTimeout(180)
+            await page.screenshot({ path: proof + '/' + name + '-' + steps[i].name + '.png' })
           }
         }
-        await page.locator('.stage [data-chapter="notes"]').click()
-        await page.waitForSelector('article.active[data-name=notes]')
-        await page.waitForFunction(
-          (time) => Math.abs(document.querySelector('video')!.currentTime - time) < 0.1,
-          marks.notes.focus,
-        )
         assert.equal(new Set(video).size, 1)
       } else {
-        assert.equal(await page.locator('.captions img:visible').count(), Object.keys(marks).length)
+        assert.equal(await page.locator('.captions img:visible').count(), steps.length)
         await page.locator('footer').scrollIntoViewIfNeeded()
         assert.equal(video.length, 0)
       }
@@ -97,63 +130,98 @@ for (const engine of [chromium, firefox]) {
       if (reduce) {
         assert.equal(await bar.locator('video').getAttribute('src'), null)
       } else {
-        await page.waitForFunction(
-          () => {
-            const clip = document.querySelector<HTMLVideoElement>('.recorder video')!
-            return !clip.hidden && clip.currentTime > 0.15 && !clip.paused
-          },
-          null,
-          { timeout: 5000 },
-        )
-        if (width === 1440) {
-          await bar.screenshot({ path: proof + '/' + name + '-bar-start.png' })
-          await page.waitForFunction(
-            () => document.querySelector<HTMLVideoElement>('.recorder video')!.currentTime > 2,
-          )
-          await bar.screenshot({ path: proof + '/' + name + '-bar-playing.png' })
-          await page.evaluate(() => scrollTo(0, 0))
-          await page.waitForFunction(
-            () => document.querySelector<HTMLVideoElement>('.recorder video')!.paused,
-          )
-          await bar.scrollIntoViewIfNeeded()
-          await page.waitForFunction(() => {
-            const clip = document.querySelector<HTMLVideoElement>('.recorder video')!
-            return !clip.paused && clip.currentTime < 1
-          })
+        await page.waitForFunction(() => {
+          const clip = document.querySelector<HTMLVideoElement>('.recorder video')!
+          return !clip.hidden && clip.currentTime > 0.1 && !clip.paused
+        })
+      }
+      if (audit) {
+        for (const part of ['local', 'mcp', 'faq', 'download']) {
+          await page.locator('#' + part).screenshot({ path: proof + '/' + name + '-' + part + '.png' })
         }
       }
-      await page.locator('summary').first().press('Enter')
-      assert.equal(await page.locator('details[open]').count(), 1)
-      await page.locator('[data-watch]').first().click()
+      await page.locator('.topics a[href="#models"]').press('Enter')
+      await page.waitForURL('**/#models')
+      await page.locator('#models summary').first().press('Enter')
+      assert.equal(await page.locator('#models details[open]').count(), 1)
+      await page.locator('#mcp figure summary').press('Space')
+      assert(await page.locator('#mcp pre').last().isVisible())
+      await page.locator('.requirements summary').press('Enter')
+      assert(await page.locator('.requirements p').first().isVisible())
+      await page.locator('[data-watch]').click()
       await page.waitForFunction(
-        () =>
-          document.querySelector('dialog video') instanceof HTMLVideoElement &&
-          (document.querySelector('dialog video') as HTMLVideoElement).currentTime > 0.05,
+        () => document.querySelector<HTMLVideoElement>('dialog video')!.currentTime > 0.05,
       )
-      await page.locator('dialog [data-chapter="timeline"]').click()
-      await page.waitForFunction(
-        (time) =>
-          Math.abs(document.querySelector<HTMLVideoElement>('dialog video')!.currentTime - time) < 1,
-        marks.timeline.at,
-      )
+      assert.equal(await page.locator('dialog [data-chapter]').count(), chapters.length)
+      for (const i of [6, 2, 4, 0]) {
+        const chapter = chapters[i].name
+        await page.locator('dialog [data-chapter="' + chapter + '"]').click()
+        await page.waitForFunction(
+          ({ time, chapter }) => {
+            const v = document.querySelector<HTMLVideoElement>('dialog video')!
+            return (
+              !v.seeking &&
+              Math.abs(v.currentTime - time) < 1 &&
+              document.querySelector('dialog [aria-current=true]')?.getAttribute('data-chapter') ===
+                chapter
+            )
+          },
+          { time: marks[chapter].at, chapter },
+        )
+      }
       await page.keyboard.press('Escape')
       await page.locator('dialog').waitFor({ state: 'hidden' })
+      assert(await page.locator('[data-watch]').evaluate((el) => el === document.activeElement))
       assert.deepEqual(errors, [])
+      if (audit)
+        console.log(
+          'Local lab sample (ms, CLS, ms)',
+          await page.evaluate(() => Reflect.get(window, 'values')),
+        )
       console.log(name, 'passed')
       await ctx.close()
     }
+    const plain = await browser.newPage({ javaScriptEnabled: false })
+    await plain.goto(url)
+    assert.equal(await plain.locator('.captions article:visible').count(), steps.length)
+    await plain.locator('#faq summary').first().press('Enter')
+    assert.equal(await plain.locator('#faq details[open]').count(), 1)
+    await plain.close()
     const fallback = await browser.newPage()
+    fallback.setDefaultTimeout(6000)
     await fallback.route('**/*.mp4', (r) => r.abort())
     await fallback.goto(url)
-    await go(fallback, marks.search.focus / duration)
-    await fallback.waitForSelector('.poster[src*="search-"]', { timeout: 5000 })
+    await go(fallback, 0.91)
+    await fallback.waitForSelector('.screen img[src*="search-"]:visible')
     await fallback.locator('.recorder').scrollIntoViewIfNeeded()
     await fallback.waitForFunction(
       () => document.querySelector<HTMLVideoElement>('.recorder video')!.error !== null,
     )
     assert.equal(await fallback.locator('.recorder video').isVisible(), false)
     assert.equal(await fallback.locator('.recorder img').isVisible(), true)
-    console.log(engine.name(), 'media fallback passed')
+    await fallback.locator('[data-watch]').click()
+    await fallback.waitForSelector('dialog img:visible')
+    await fallback.locator('dialog [data-chapter="summary"]').click()
+    assert.match((await fallback.locator('dialog img').getAttribute('src'))!, /summary-/)
+    const slow = await browser.newPage()
+    const gate = Promise.withResolvers<void>()
+    await slow.route('**/*.mp4', async (r) => {
+      await gate.promise
+      await r.continue()
+    })
+    await slow.goto(url)
+    await slow.locator('[data-watch]').click()
+    assert.match(await slow.locator('dialog [role=status]').innerText(), /Loading/)
+    assert(await slow.locator('dialog video').getAttribute('poster'))
+    await slow.locator('dialog [data-chapter="summary"]').click()
+    gate.resolve()
+    await slow.waitForFunction(
+      (t) => Math.abs(document.querySelector<HTMLVideoElement>('dialog video')!.currentTime - t) < 1,
+      marks.summary.at,
+      { timeout: 6000 },
+    )
+    await slow.waitForFunction(() => !document.querySelector('dialog [role=status]')!.textContent)
+    console.log(engine.name(), 'no-JS, media fallback and delayed start passed')
   } finally {
     await browser.close()
   }

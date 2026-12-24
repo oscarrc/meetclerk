@@ -1,6 +1,6 @@
 ---
 import Chapters from './Chapters.astro'
-import { chapters } from '../content'
+import { chapters, steps } from '../content'
 ---
 
 <section id="tour" aria-label="Meetclerk product tour">
@@ -18,10 +18,10 @@ import { chapters } from '../content'
       />
       <video muted playsinline preload="none" aria-hidden="true"></video>
     </div>
-    <Chapters />
+    <Chapters overview />
     <div class="captions">
-      {chapters.map((scene) => (
-        <article data-name={scene.name}>
+      {steps.map((scene) => (
+        <article data-name={scene.name} data-start={scene.start} data-focus={scene.focus}>
           <h2>{scene.title}</h2>
           <p>{scene.copy}</p>
           <img
@@ -42,18 +42,23 @@ import { chapters } from '../content'
       ×
     </button>
   </form>
-  <video
-    controls
-    playsinline
-    preload="none"
-    aria-label="Meetclerk workflow from calendar recording to searching a transcript"
-    aria-describedby="description"
-  ></video>
+  <div class="film">
+    <video
+      controls
+      playsinline
+      preload="none"
+      aria-label="Meetclerk workflow from calendar recording to searching a transcript"
+      aria-describedby="description"
+    ></video>
+    <img hidden width="1840" height="1264" alt="" />
+    <span role="status"></span>
+  </div>
   <Chapters />
-  <p id="description">
-    Record the weekly sync from Calendar. Then open yesterday’s review in Timeline, check the summary,
-    edit notes and find the decision about a shortcut.
-  </p>
+  <div id="description">
+    {chapters.map(({ copy }, i) => (
+      <p hidden={i !== 0}>{copy}</p>
+    ))}
+  </div>
 </dialog>
 <script>
   import '../scripts/tour'

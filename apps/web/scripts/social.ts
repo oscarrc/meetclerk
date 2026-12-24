@@ -8,7 +8,7 @@ try {
     header{justify-content:center;height:98px}
     .brand{font-size:28px}
     .brand img{width:42px;height:42px}
-    header nav,header .button,.actions{display:none}
+    header nav,header .button,.actions,.options{display:none}
     .intro{padding-top:12px}
     #tour{margin-top:12px}
     #tour .screen{width:870px;transform:rotateX(10deg) rotateY(-5deg)!important}
