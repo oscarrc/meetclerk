@@ -1,6 +1,8 @@
-import { Card, Selector } from '@astryxdesign/core'
-import { Languages, Mic } from 'lucide-react'
+import { Card, Selector, Switch } from '@astryxdesign/core'
+import { Languages, Mic, Users, AudioLines, Download, FolderInput, Trash2 } from 'lucide-react'
 import type { AppState, Run } from '../../shared/types'
+import { Button } from '../../components/Button'
+import { downloadSize } from '../../shared/format'
 import { Setting } from '../../components/Setting'
 import { Models } from '../models/Models'
 
@@ -17,10 +19,73 @@ const languages = [
 ]
 
 export function ModelsPanel({ data, run }: { data: AppState; run: Run }) {
+  const speakers = data.models.filter((model) => model.kind === 'speaker')
+  const missing = speakers.filter((model) => !model.installed)
   return (
     <>
       <h3>Models</h3>
       <Models data={data} run={run} />
+      <h3>Speakers</h3>
+      <Card className="prefs-box" padding={0}>
+        <Setting
+          icon={Users}
+          label="Distinguish individual speakers"
+          description={
+            missing.length
+              ? 'Turn on to download both models (36 MB). Until then, the transcript shows “You” and “Others”.'
+              : 'Group voices on this device after recording. Click a speaker in the transcript to rename them.'
+          }
+        >
+          <Switch
+            label="Distinguish individual speakers"
+            isLabelHidden
+            value={!!data.settings.distinguishSpeakers}
+            onChange={(distinguishSpeakers) => {
+              void run('configure', { distinguishSpeakers })
+              if (distinguishSpeakers) {
+                for (const model of missing) if (model.progress == null) void run('download', model.id)
+              }
+            }}
+          />
+        </Setting>
+        {speakers.map((model) => (
+          <Setting
+            key={model.id}
+            icon={AudioLines}
+            label={model.name}
+            description={[
+              downloadSize(model.bytes ?? 0),
+              model.license,
+              model.installed
+                ? 'Installed'
+                : model.progress == null
+                  ? 'Optional'
+                  : Math.round(model.progress * 100) + '% downloaded',
+            ].join(' · ')}
+          >
+            <div className="line">
+              <Button
+                only
+                size="sm"
+                disabled={model.progress != null}
+                icon={model.installed ? Trash2 : Download}
+                onClick={() => run(model.installed ? 'removeModel' : 'download', model.id)}
+              >
+                {(model.installed ? 'Remove ' : 'Download ') + model.name}
+              </Button>
+              <Button
+                only
+                size="sm"
+                disabled={model.installed || model.progress != null}
+                icon={FolderInput}
+                onClick={() => run('importModel', model.id)}
+              >
+                {'Import ' + model.name}
+              </Button>
+            </div>
+          </Setting>
+        ))}
+      </Card>
       <h3>Language</h3>
       <Card className="prefs-box" padding={0}>
         <Setting

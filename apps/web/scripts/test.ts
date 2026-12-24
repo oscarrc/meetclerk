@@ -129,25 +129,26 @@ for (const engine of [chromium, firefox, webkit]) {
         )
         // Visit the full-window transitions as well as the zoomed-in reading frames.
         for (const [pos, index, time] of [
-          [0.145, 0, marks.recording.focus],
+          [0.235, 0, marks.recording.focus],
           [0.35, 1, marks.timeline.focus],
           [0.477, 1, marks.summary.focus],
-          [0.75, 2, marks.transcript.at],
-          [0.85, 2, marks.transcript.focus],
+          [0.72, 2, marks.transcript.at],
+          [0.79, 2, marks.transcript.at + 3.16],
+          [0.88, 2, marks.transcript.focus],
           [0.99, 3, marks.search.focus],
-          [0.85, 2, marks.transcript.focus],
+          [0.88, 2, marks.transcript.focus],
           [0.477, 1, marks.summary.focus],
-          [0.145, 0, marks.recording.focus],
+          [0.235, 0, marks.recording.focus],
         ]) {
           await go(page, pos)
           await synced(page, index, time)
         }
-        for (const pos of [0.9, 0.38, 0.72, 0.01, 0.95, 0.85]) await go(page, pos)
+        for (const pos of [0.9, 0.38, 0.72, 0.01, 0.95, 0.88]) await go(page, pos)
         await synced(page, 2, marks.transcript.focus)
         await page.waitForFunction(() => {
           const screen = document.querySelector<HTMLElement>('.screen')!
           const progress = parseFloat(screen.style.getPropertyValue('--progress'))
-          return Math.abs(progress - 85) < 0.1 && getComputedStyle(screen, '::before').bottom === '0px'
+          return Math.abs(progress - 88) < 0.1 && getComputedStyle(screen, '::before').bottom === '0px'
         })
         for (const i of [3, 0, 2, 1]) {
           await page.locator('.stage [data-chapter="' + steps[i].name + '"]').press('Enter')
@@ -254,7 +255,7 @@ for (const engine of [chromium, firefox, webkit]) {
       )
       assert.equal(await page.locator('dialog [data-chapter]').count(), chapters.length)
       assert.equal(await page.locator('#description h2:visible').innerText(), chapters[0].title)
-      for (const i of [6, 2, 4, 0]) {
+      for (const i of [6, 2, 4, 1, 5, 0]) {
         const chapter = chapters[i].name
         await page.locator('dialog [data-chapter="' + chapter + '"]').click()
         await page.waitForFunction(

@@ -1,5 +1,5 @@
 import { Card, Selector, Switch } from '@astryxdesign/core'
-import { AudioLines, Bell, HardDrive, Mic } from 'lucide-react'
+import { AudioLines, Bell, Captions, HardDrive, Mic } from 'lucide-react'
 import type { Run, Settings } from '../../shared/types'
 import { Button } from '../../components/Button'
 import { Setting } from '../../components/Setting'
@@ -33,6 +33,18 @@ export function RecordingPanel({ settings, run, test, busy, clearError }: Record
           <Button icon={Mic} onClick={test} disabled={busy}>
             Start private audio test
           </Button>
+        </Setting>
+        <Setting
+          icon={Captions}
+          label="Live transcript"
+          description="Transcribe on this device while recording. Turn off to wait until the meeting ends."
+        >
+          <Switch
+            label="Transcribe while recording"
+            isLabelHidden
+            value={settings.liveTranscription !== false}
+            onChange={(liveTranscription) => run('configure', { liveTranscription })}
+          />
         </Setting>
         <Setting
           icon={Bell}

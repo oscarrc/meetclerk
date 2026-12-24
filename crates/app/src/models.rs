@@ -78,7 +78,10 @@ impl Models {
         ))
     }
     pub fn file(&self, settings: &Value, kind: &str) -> Result<PathBuf> {
-        let m = lookup(settings[kind].as_str().context("Missing model")?)?;
+        self.file_by_id(settings[kind].as_str().context("Missing model")?, kind)
+    }
+    pub fn file_by_id(&self, id: &str, kind: &str) -> Result<PathBuf> {
+        let m = lookup(id)?;
         ensure!(
             m["kind"] == kind && self.installed(m),
             "Download {} in Settings first.",

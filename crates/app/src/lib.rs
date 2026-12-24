@@ -1,10 +1,12 @@
 //! Meetclerk workflows shared by desktop shells and headless tests.
 mod export;
 mod inference;
+mod live;
 mod meetings;
 mod models;
 mod playback;
 mod search;
+mod speakers;
 mod summary;
 
 use anyhow::{Context, Result};
@@ -25,7 +27,8 @@ pub struct Application {
     worker: PathBuf,
     library: Mutex<Library>,
     pub calendar: Calendar,
-    models: models::Models,
+    models: Arc<models::Models>,
+    live: Mutex<Option<live::Live>>,
     memory: u64,
     search: Mutex<search::Search>,
     active: Mutex<Option<String>>,
@@ -47,7 +50,8 @@ impl Application {
             )),
             library: Mutex::new(library),
             calendar: Calendar::open(dir)?,
-            models: models::Models::new(dir)?,
+            models: Arc::new(models::Models::new(dir)?),
+            live: Mutex::default(),
             memory: (system.total_memory() + (1 << 29)) >> 30,
             search: Mutex::default(),
             active: Mutex::default(),
@@ -122,7 +126,13 @@ impl Application {
             *search = search::Search::default();
             self.models.remove(id)
         } else {
-            self.models.remove(id)
+            self.models.remove(id)?;
+            if models::lookup(id)?["kind"] == "speaker" {
+                self.library
+                    .lock()
+                    .configure(json!({"distinguishSpeakers":false}))?;
+            }
+            Ok(())
         }
     }
 

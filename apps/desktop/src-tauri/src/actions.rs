@@ -129,7 +129,7 @@ pub fn dispatch(app: &AppHandle, action: &str, args: Value) -> Result<Value> {
         "refresh" => d.calendar.refresh()?,
         "download" => d.install_model(id, None, || update(app))?,
         "importModel" => {
-            if let Some(path) = pick(app, &["bin", "gguf"]) {
+            if let Some(path) = pick(app, &["bin", "gguf", "onnx"]) {
                 d.install_model(id, Some(path), || update(app))?;
             }
         }

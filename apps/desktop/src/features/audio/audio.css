@@ -196,3 +196,45 @@
 .player time small {
   font-weight: 450;
 }
+
+.live-transcript {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  inset-inline: 0;
+  max-height: min(32vh, 260px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 26px #0001;
+  padding: 14px 18px;
+  border-radius: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.live-transcript > div {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 4px 0;
+}
+.live-transcript time,
+.live-transcript small {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.live-transcript strong {
+  margin-right: 4px;
+  font-size: 13px;
+}
+.live-transcript .provisional {
+  color: var(--muted);
+}
+.recorder:has(.live-transcript) + .source-warning {
+  bottom: calc(105px + min(32vh, 260px));
+}
+.content:has(.live-transcript) {
+  padding-bottom: calc(150px + min(32vh, 260px));
+}

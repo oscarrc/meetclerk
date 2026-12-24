@@ -1,4 +1,4 @@
-use crate::{export, inference, Application};
+use crate::{export, inference, live::Live, Application};
 use anyhow::{bail, ensure, Context, Result};
 use meetclerk_audio::Recorder;
 use serde_json::{json, Value};
@@ -22,8 +22,14 @@ impl Application {
         let key = active.as_ref().context("Start a meeting first")?;
         let mut recorder = self.recorder.lock();
         ensure!(recorder.is_none(), "Already recording");
-        let path = self.library.lock().draft(key)?;
-        match Recorder::start(&path, emit) {
+        let lib = self.library.lock();
+        let path = lib.draft(key)?;
+        let settings = lib.settings()?;
+        let live = settings["liveTranscription"] != false && lib.get(key)?["test"] != true;
+        drop(lib);
+        let emit = Arc::new(emit);
+        let levels = emit.clone();
+        match Recorder::start(&path, move |event| levels(event)) {
             Ok(stream) => *recorder = Some(stream),
             Err(e) => {
                 if !path.exists() {
@@ -31,6 +37,16 @@ impl Application {
                 }
                 return Err(e);
             }
+        }
+        if live {
+            *self.live.lock() = Some(Live::start(
+                key,
+                self.worker.clone(),
+                path,
+                self.models.clone(),
+                settings,
+                move |v| emit(v),
+            ));
         }
         Ok(())
     }
@@ -45,7 +61,11 @@ impl Application {
     }
 
     pub fn stop_capture(&self) -> Result<Option<f64>> {
-        self.recorder.lock().take().map(Recorder::stop).transpose()
+        let mut recorder = self.recorder.lock();
+        if let Some(session) = self.live.lock().as_ref() {
+            session.stop();
+        }
+        recorder.take().map(Recorder::stop).transpose()
     }
 
     pub fn finish(&self) -> Result<Value> {
@@ -62,6 +82,10 @@ impl Application {
         }
     }
 
+    fn take_live(&self, id: &str) -> Option<Live> {
+        self.live.lock().take_if(|session| session.id == id)
+    }
+
     pub fn resolve_draft(
         self: &Arc<Self>,
         id: &str,
@@ -76,10 +100,14 @@ impl Application {
             "Recording unavailable"
         );
         match choice {
-            "discard" => return lib.discard(id),
+            "discard" => {
+                self.take_live(id);
+                return lib.discard(id);
+            }
             "audio" => {
                 lib.keep_audio(id)?;
                 if m["test"] == true {
+                    self.take_live(id);
                     return Ok(());
                 }
             }
@@ -102,11 +130,15 @@ impl Application {
         lib.update(id, json!({"status":"Processing","error":""}))?;
         drop(lib);
         notify();
+        let prefix = self
+            .take_live(id)
+            .map(|s| s.prefix(&settings))
+            .unwrap_or_default();
         let state = self.clone();
         let id = id.to_owned();
         thread::spawn(move || {
             let pending = m["pending"] == true;
-            let result = inference::process(&state.models, &state.worker, &file, &settings)
+            let result = inference::process(&state.models, &state.worker, &file, &settings, prefix)
                 .and_then(|mut result| {
                     let lib = state.library.lock();
                     if pending {
@@ -142,13 +174,43 @@ impl Application {
         if let Some(v) = changes["private"].as_bool() {
             patch["private"] = json!(v);
         }
-        self.library.lock().update(id, patch)?;
+        let lib = self.library.lock();
+        if let Some(rename) = changes.get("renameSpeaker") {
+            let speaker = rename["speaker"].as_str().context("Missing speaker")?;
+            let name = rename["name"].as_str().context("Missing name")?.trim();
+            ensure!(
+                name.chars().count() <= 80 && !name.chars().any(char::is_control),
+                "Invalid speaker name"
+            );
+            let mut meeting = lib.get(id)?;
+            ensure!(
+                meeting["status"] != "Processing",
+                "Wait for processing to finish"
+            );
+            let segments = meeting["segments"]
+                .as_array_mut()
+                .context("Missing transcript")?;
+            ensure!(
+                segments.iter().any(|s| s["speaker"] == speaker),
+                "Unknown speaker"
+            );
+            for line in segments.iter_mut().filter(|s| s["speaker"] == speaker) {
+                if name.is_empty() || name == speaker {
+                    line.as_object_mut().unwrap().remove("speakerName");
+                } else {
+                    line["speakerName"] = json!(name);
+                }
+            }
+            patch["segments"] = meeting["segments"].take();
+        }
+        lib.update(id, patch)?;
         Ok(())
     }
 
     pub fn delete_meeting(&self, id: &str) -> Result<()> {
         self.playback.lock().stop(id);
         self.library.lock().delete_meeting(id)?;
+        self.take_live(id);
         Ok(())
     }
 

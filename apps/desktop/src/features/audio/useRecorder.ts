@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { call, onUpdate } from '../../shared/bridge'
-import type { AppState, CalendarEvent, Fail, Result, Run, WaveSample } from '../../shared/types'
+import type { AppState, CalendarEvent, Fail, Result, Run, Segment, WaveSample } from '../../shared/types'
 import { startAudio } from './audio'
 
 interface Feed {
   samples: WaveSample[]
   draw: ((samples: WaveSample[]) => void) | null
+}
+
+interface Transcript {
+  saved: Segment[]
+  draft: Segment[]
+  deferred?: boolean
 }
 
 interface Recording {
@@ -28,6 +34,7 @@ const historySize = 108
 
 export function useRecorder({ data, now, run, fail, onFinish }: RecorderOptions) {
   const [active, setActive] = useState<Recording>(),
+    [transcript, setTranscript] = useState<Transcript>(),
     feed = useRef<Feed>({ samples: [], draw: null }),
     [showNotice, setNotice] = useState(false),
     [warning, warn] = useState(''),
@@ -65,14 +72,31 @@ export function useRecorder({ data, now, run, fail, onFinish }: RecorderOptions)
       })
       const stream = feed.current
       stream.samples = Array<WaveSample>(historySize).fill([0, 0])
-      handle.current = await startAudio((mic, system) => {
-        stream.samples = [...stream.samples.slice(1), [mic, system]]
-        stream.draw?.(stream.samples)
-      }, warn)
+      setTranscript(
+        !test && data.settings.liveTranscription !== false ? { saved: [], draft: [] } : undefined,
+      )
+      handle.current = await startAudio(
+        m.id,
+        (update) => {
+          setTranscript((previous) => {
+            if (!previous) return
+            if ('deferred' in update) return { ...previous, deferred: true, draft: [] }
+            return update.committed
+              ? { saved: previous.saved.concat(update.segments), draft: [] }
+              : { ...previous, draft: update.segments }
+          })
+        },
+        (mic, system) => {
+          stream.samples = [...stream.samples.slice(1), [mic, system]]
+          stream.draw?.(stream.samples)
+        },
+        warn,
+      )
       setNotice(!data.settings.hideRecordingNotice)
       setActive({ title: m.title, end: m.end, since: Date.now(), elapsed: 0, paused: false })
     } catch (e) {
       handle.current = null
+      setTranscript(undefined)
       if (m) await run('finish')
       fail(e)
     } finally {
@@ -89,6 +113,7 @@ export function useRecorder({ data, now, run, fail, onFinish }: RecorderOptions)
       setNotice(false)
       setCompact(false)
       setActive(undefined)
+      setTranscript(undefined)
       remind(undefined)
       if (quit) {
         await call('quit')
@@ -183,6 +208,7 @@ export function useRecorder({ data, now, run, fail, onFinish }: RecorderOptions)
     pending,
     reminder,
     showNotice,
+    transcript,
     warning,
     dismissNotice,
     dismissReminder,

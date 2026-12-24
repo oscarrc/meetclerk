@@ -980,6 +980,36 @@ footer a {
   max-width: 480px;
   position: relative;
 }
+.caption-sample {
+  display: grid;
+  gap: 12px;
+  margin: 36px 0 10px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #262626;
+  font-size: 14px;
+}
+.caption-sample p {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.caption-sample time {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.caption-sample strong {
+  margin-right: 4px;
+  font-size: 13px;
+}
+.caption-sample p:last-child {
+  color: var(--soft);
+}
+.caption-sample + .recorder {
+  margin-top: 0;
+}
 .retention {
   display: block;
   width: 92%;

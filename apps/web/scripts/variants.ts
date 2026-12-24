@@ -15,7 +15,7 @@ function crop(source: string, name: string, rect: string) {
   ])
 }
 crop('summary-1840', 'decisions', '1060:550:434:302')
-crop('transcript-1840', 'passage', '960:524:430:305')
+crop('transcript-1840', 'passage', '960:524:434:462')
 crop('search-1840', 'result', '1056:350:392:458')
 crop('calendar-1840', 'agenda', '1320:824:434:188')
 const recorderCrop = '830:90:684:1138'

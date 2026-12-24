@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Switch } from '@astryxdesign/core'
 import type { RichTextEditorRef } from '@astryxdesign/richtext'
 import { SquarePen, Trash2 } from 'lucide-react'
 import { Button } from '../../components/Button'
 import { duration } from '../../shared/format'
 import type { Meeting, Run } from '../../shared/types'
+import { Speaker } from './Speaker'
 import { MeetingMarkdown, MarkdownEditor } from './MeetingMarkdown'
 
 interface MeetingContentProps {
@@ -66,18 +67,33 @@ export function MeetingContent({ meeting, run, position, seek }: MeetingContentP
           <MarkdownEditor ref={editor} tab={tab} initial={meeting[field]} />
         ) : tab === 'Transcript' ? (
           meeting.segments.length ? (
-            meeting.segments.map((s, i) => (
-              <button
-                ref={position === s.start ? matched : undefined}
-                className={position === s.start ? 'segment matched' : 'segment'}
-                key={i}
-                disabled={!seek}
-                onClick={() => seek?.(s.start)}
-              >
-                <time>{duration(s.start)}</time>
-                {s.text}
-              </button>
-            ))
+            <>
+              {meeting.speakerFallback && (
+                <p>Speaker detection was unavailable. The transcript uses audio sources instead.</p>
+              )}
+              {meeting.segments.map((s, i) => (
+                <Fragment key={i}>
+                  {s.speaker && s.speaker !== meeting.segments[i - 1]?.speaker && (
+                    <Speaker
+                      key={s.speaker}
+                      meeting={meeting}
+                      speaker={s.speaker}
+                      name={s.speakerName}
+                      run={run}
+                    />
+                  )}
+                  <button
+                    ref={position === s.start ? matched : undefined}
+                    className={position === s.start ? 'segment matched' : 'segment'}
+                    disabled={!seek}
+                    onClick={() => seek?.(s.start)}
+                  >
+                    <time>{duration(s.start)}</time>
+                    {s.text}
+                  </button>
+                </Fragment>
+              ))}
+            </>
           ) : (
             <p>No transcript yet.</p>
           )
@@ -102,7 +118,9 @@ export function MeetingContent({ meeting, run, position, seek }: MeetingContentP
         <span className="grow" />
         {meeting.audio && meeting.status !== 'Processing' && (
           <>
-            <Button onClick={() => run('retry', meeting.id)}>Reprocess</Button>
+            <Button onClick={() => run('retry', meeting.id)}>
+              Reprocess
+            </Button>
             <Button icon={Trash2} onClick={() => setConfirm(true)}>
               Remove audio
             </Button>

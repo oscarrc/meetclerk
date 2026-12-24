@@ -13,10 +13,12 @@ const ff = (...args: string[]) =>
 // Perspective evaluates floating-point corners, avoiding integer crop jitter.
 const shots = [
   [recording.at - 1.45, recording.focus + 0.94, 1.32, 0.97, 1],
+  // Move in a little closer once both caption lines have room to appear.
+  [recording.at + 1.3, recording.focus + 0.15, 1.24, 0.16, 1],
   [recording.focus + 0.96, timeline.at - 0.12, 1.42, 0.63, 0.12],
   [summary.at + 0.2, notes.at - 0.1, 1.48, 0.58, 0.11],
   [notes.at + 1.95, notes.focus + 0.36, 1.58, 0.5, 0.17],
-  [transcript.at + 0.24, search.at - 0.23, 1.62, 0.5, 0.49],
+  [transcript.at + 0.24, search.at - 0.23, 1.54, 0.5, 0.54],
   [search.at + 0.12, timing.duration + 2, 1.65, 0.5, 0.5],
 ]
 function corner(axis: number, edge: number) {
@@ -39,7 +41,7 @@ const cuts = [
   // Linger over Record, Stop and the timestamp before each click.
   [recording.at - 0.33, recording.at, -0.22],
   [recording.focus + 0.55, recording.focus + 0.84, -0.18],
-  [transcript.at + 1.26, transcript.at + 1.54, -0.24],
+  [transcript.focus - 1.68, transcript.focus - 1.41, -0.24],
   [recording.at + 1.8, recording.focus - 0.1, 1.5],
   [notes.at + 2.45, notes.focus - 0.1, 0.72],
 ]
@@ -47,7 +49,7 @@ const filters = [
   'fps=30',
   highlight(1570, 924, 156, 58, recording.at - 0.43, recording.at),
   highlight(448, 442, 734, 42, summary.focus - 0.54, summary.focus + 1.32),
-  highlight(448, 610, 832, 54, transcript.focus - 1.26, transcript.focus + 0.65),
+  highlight(450, 778, 1036, 70, transcript.focus - 1.26, transcript.focus + 0.65),
   `perspective=${corners.join(':')}:eval=frame:interpolation=cubic`,
   `setpts='PTS${cuts.map(([a, b, seconds]) => `-clip((T-${a})/${b - a},0,1)*${seconds}/TB`).join('')}'`,
   'fps=30',

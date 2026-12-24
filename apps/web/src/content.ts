@@ -11,8 +11,8 @@ export const chapters = [
   {
     name: 'recording',
     label: 'Recording',
-    title: 'Check both sides of the call',
-    copy: 'Watch the two audio levels. When you stop, choose whether to save the audio or just the text.',
+    title: 'Follow the call as you record',
+    copy: 'With Whisper installed, open captions to read along. Look for “You” and “Others” as the conversation unfolds.',
   },
   {
     name: 'timeline',
@@ -35,8 +35,8 @@ export const chapters = [
   {
     name: 'transcript',
     label: 'Transcript',
-    title: 'Replay the decision',
-    copy: 'Click 00:21 in the transcript to hear exactly what the team agreed to.',
+    title: 'Name a speaker and replay a line',
+    copy: 'Rename Speaker 1 to Luca throughout the transcript. Click 00:21 to hear the decision.',
   },
   {
     name: 'search',
@@ -55,8 +55,8 @@ export const steps = [
     crop: 'agenda',
     width: 1320,
     height: 824,
-    title: 'Record both sides of the call.',
-    copy: 'Click Record on a calendar event or use a keyboard shortcut. Meetclerk captures your microphone and the audio from your computer.',
+    title: 'Read along as you record.',
+    copy: 'Click Record on a calendar event or use a shortcut. Whisper transcribes both sides of the call on your computer.',
     alt: 'Calendar with Record buttons for Atlas weekly sync and Research interviews',
   },
   {
@@ -68,7 +68,7 @@ export const steps = [
     width: 1060,
     height: 550,
     title: 'Who agreed to do what?',
-    copy: 'Install Whisper for transcripts. Open a meeting in Timeline to see decisions and tasks, with names and due dates when available.',
+    copy: 'Open the meeting in Timeline to see decisions and tasks, with names and due dates when available.',
     alt: 'Atlas design review with the decision to keep the keyboard shortcut visible and a table of next steps',
   },
   {
@@ -80,7 +80,7 @@ export const steps = [
     width: 960,
     height: 524,
     title: 'Hear the exact words.',
-    copy: 'Click 00:21 in the transcript to hear the decision. You can replay any line if you kept the audio.',
+    copy: 'Name a speaker once to update all their lines. If you kept the audio, click 00:21 to hear the decision.',
     alt: 'Transcript with the decision about a keyboard shortcut selected at 00:21',
   },
   {
@@ -105,6 +105,14 @@ export const questions = [
       [
         'Does a bot join my call?',
         'No. Meetclerk records on your computer. It can pick up notifications and audio from other apps, too. Get permission from everyone on the call before you record.',
+      ],
+      [
+        'How soon can I see the transcript?',
+        'Install Whisper in Settings → Local models. While you record, open captions to see the transcript a few seconds behind the conversation. Recent words can change. If your computer falls behind, Meetclerk keeps recording and finishes the transcript after you stop.',
+      ],
+      [
+        'Can Meetclerk tell speakers apart?',
+        'Live captions show “You” for your microphone and “Others” for audio from your computer. For individual speakers, turn on Distinguish individual speakers in Settings → Local models. Two optional models group voices on your computer after the call. Click a speaker label to name that person throughout the meeting. Check the labels when people talk over each other.',
       ],
       [
         'Which calendars can I connect?',

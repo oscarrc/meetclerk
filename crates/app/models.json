@@ -105,5 +105,25 @@
     "bytes": 5027783488,
     "repository": "Qwen/Qwen3-8B-GGUF/resolve/7c41481f57cb95916b40956ab2f0b139b296d974",
     "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+  },
+  {
+    "id": "speaker-turns",
+    "name": "Speaker turns",
+    "kind": "speaker",
+    "file": "pyannote-segmentation-3.onnx",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.onnx",
+    "sha256": "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079",
+    "bytes": 5992913,
+    "license": "MIT"
+  },
+  {
+    "id": "speaker-voices",
+    "name": "Voice matching",
+    "kind": "speaker",
+    "file": "campplus-voxceleb.onnx",
+    "url": "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/7829dca2f727a909e19d85983779c16db91a8f98/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+    "sha256": "98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5",
+    "bytes": 29596979,
+    "license": "Apache-2.0"
   }
 ]

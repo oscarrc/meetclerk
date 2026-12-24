@@ -18,7 +18,7 @@ export function Onboarding({ data, run, requestTest }: OnboardingProps) {
   const heading = useRef<HTMLHeadingElement>(null)
   const sources = data.calendar.sources
   const downloads = data.models.filter(
-    (m) => m.id === data.settings[m.kind] && !m.installed && m.progress == null,
+    (m) => m.kind !== 'speaker' && m.id === data.settings[m.kind] && !m.installed && m.progress == null,
   )
   const bytes = downloads.reduce((total, m) => total + (m.bytes ?? 0), 0)
 

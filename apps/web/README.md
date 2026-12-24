@@ -18,14 +18,14 @@ Each deployment passes the latest full release’s tag and uploaded asset URLs t
 
 ## Regenerate media
 
-Run `pnpm run package` on Linux first or provide an absolute `APPIMAGE` path. Install Xvfb with xvfb-run, xauth, xrandr, xdotool, D-Bus, PipeWire, WirePlumber, pipewire-pulse, PulseAudio tools, espeak-ng and FFmpeg with x11grab, libx264 and libwebp. The capture uses the desktop audio harness with virtual sources, a separate X display, a temporary SQLite database and synthetic speech. It never needs a live calendar or personal meeting. Use a dark GTK theme.
+Run `pnpm run package` on Linux first or provide an absolute `APPIMAGE` path. Install Xvfb with xvfb-run, xauth, xrandr, xdotool, D-Bus, PipeWire, WirePlumber, pipewire-pulse, PulseAudio tools and FFmpeg with x11grab, libx264 and libwebp. The capture uses the desktop audio harness with virtual sources, a separate X display, a temporary SQLite database and a speech recording you supply. Set `MEETCLERK_DEMO_AUDIO` to an absolute path to a staged conversation and `MEETCLERK_DEMO_WHISPER` to the catalog’s Whisper Tiny binary. Use demo speech only. The video is silent but live captions appear on screen. It never needs a live calendar or personal meeting. Use a dark GTK theme.
 
 ```sh
 pnpm --filter @meetclerk/web capture
 pnpm --filter @meetclerk/web waves
 ```
 
-The capture opens on Today and uses a real iCalendar file. It records a weekly sync, stops at the draft choices, then opens a previous design review in Timeline. The rest of the tour shows the summary, a saved notes edit, timestamp playback and search.
+The capture opens on Today and uses a real iCalendar file. It shows live captions during a weekly sync, stops at the draft choices, then opens a previous design review in Timeline. The design review uses scripted transcript lines and speaker labels. Renaming Speaker 1 to Luca updates every matching line. The rest of the tour shows the summary, a saved notes edit, timestamp playback and search.
 
 The capture extracts unzoomed stills and the recorder clip first. Then `scripts/direct.ts` applies eased camera moves, highlights and timing adjustments to the same silent recording. It produces both MP4 sizes, updates the seven chapter markers in `src/chapters.json` and regenerates the first-frame posters. The capture checks both posters against the decoded video. Review the coordinates in `scripts/film.ts`, crops in `scripts/variants.ts` and shots in `scripts/direct.ts` when the desktop UI changes.
 

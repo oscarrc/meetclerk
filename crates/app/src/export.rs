@@ -35,7 +35,12 @@ fn document(m: &Value, format: &str) -> String {
         .map(|segment| {
             let start = segment["start"].as_f64().unwrap_or_default() as u64;
             let text = segment["text"].as_str().unwrap_or_default();
-            format!("[{}:{:02}] {text}", start / 60, start % 60)
+            let label = segment["speakerName"]
+                .as_str()
+                .or_else(|| segment["speaker"].as_str())
+                .map(|s| format!("{s}: "))
+                .unwrap_or_default();
+            format!("[{}:{:02}] {label}{text}", start / 60, start % 60)
         })
         .collect::<Vec<_>>()
         .join(if markdown { "\n\n" } else { "\n" });

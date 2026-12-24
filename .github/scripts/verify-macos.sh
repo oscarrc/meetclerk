@@ -12,7 +12,7 @@ hdiutil detach "$volume"
 
 test -s "$app/Contents/_CodeSignature/CodeResources"
 codesign --verify --deep --strict --verbose=2 "$app"
-for worker in meetclerk-mcp meetclerk-transcribe; do
+for worker in meetclerk-mcp meetclerk-transcribe meetclerk-speakers; do
   binary="$app/Contents/Resources/workers/$worker"
   test -x "$binary"
   codesign --verify --strict --verbose=2 "$binary"

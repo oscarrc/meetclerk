@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Pause, Play, Square, Minimize2, Maximize2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Captions, Pause, Play, Square, Minimize2, Maximize2 } from 'lucide-react'
 import { duration } from '../../shared/format'
 import { Button } from '../../components/Button'
 import type { Recorder } from './useRecorder'
@@ -16,8 +16,51 @@ function LiveWaveform({ feed, paused }: { feed: Recorder['feed']; paused: boolea
   return <Waveform samples={samples} />
 }
 
+function LiveTranscript({ transcript }: { transcript: NonNullable<Recorder['transcript']> }) {
+  const panel = useRef<HTMLDivElement>(null)
+  const follow = useRef(true)
+  const { saved, draft, deferred } = transcript
+  useEffect(() => {
+    const node = panel.current
+    if (node && follow.current) node.scrollTop = node.scrollHeight
+  }, [transcript])
+  return (
+    <div
+      className="live-transcript"
+      ref={panel}
+      role="log"
+      aria-label="Live transcript"
+      tabIndex={0}
+      onScroll={({ currentTarget: node }) => {
+        follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 28
+      }}
+    >
+      {saved.concat(draft).map((s, i) => (
+        <div key={i} className={i >= saved.length ? 'provisional' : ''}>
+          <time>{duration(s.start)}</time>
+          <span>
+            <strong>{s.speaker}</strong> {s.text}
+          </span>
+        </div>
+      ))}
+      {deferred ? (
+        <small>
+          Recording continues. To transcribe after stopping, make sure Whisper is installed in Local
+          models.
+        </small>
+      ) : !saved.length && !draft.length ? (
+        <small>Listening for speech…</small>
+      ) : (
+        draft.length > 0 && <small>Latest words may change</small>
+      )}
+    </div>
+  )
+}
+
 export function RecorderControls({ recorder }: { recorder: Recorder }) {
-  const { active, compact, feed, pending, warning, showNotice, reminder } = recorder
+  const { active, compact, feed, pending, warning, showNotice, reminder, transcript } = recorder
+  const [expanded, setExpanded] = useState(true)
+  const captions = transcript && !compact
   return (
     <>
       {active && (
@@ -27,6 +70,7 @@ export function RecorderControls({ recorder }: { recorder: Recorder }) {
           aria-label={active.paused ? 'Paused' : 'Recording'}
           title={active.title}
         >
+          {captions && expanded && !showNotice && <LiveTranscript transcript={transcript} />}
           <div className="line">
             <Button
               only
@@ -49,6 +93,19 @@ export function RecorderControls({ recorder }: { recorder: Recorder }) {
             </Button>
           </div>
           <LiveWaveform feed={feed} paused={active.paused} />
+          {captions && (
+            <Button
+              only
+              icon={Captions}
+              aria-expanded={expanded && !showNotice}
+              onClick={() => {
+                if (showNotice) recorder.dismissNotice()
+                setExpanded(showNotice || !expanded)
+              }}
+            >
+              {expanded && !showNotice ? 'Hide live transcript' : 'Show live transcript'}
+            </Button>
+          )}
           <time>
             <i className={active.paused ? 'dot paused' : 'dot'} />
             {duration(recorder.elapsed)}

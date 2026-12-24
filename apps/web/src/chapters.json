@@ -1,33 +1,33 @@
 {
-  "duration": 35.033333,
+  "duration": 42.533333,
   "marks": {
     "calendar": {
       "at": 0,
-      "focus": 2.91
+      "focus": 2.9
     },
     "recording": {
-      "at": 4.32,
-      "focus": 7.17
+      "at": 4.31,
+      "focus": 10.87
     },
     "timeline": {
-      "at": 11.3,
-      "focus": 12.16
+      "at": 15.01,
+      "focus": 15.86
     },
     "summary": {
-      "at": 14.7,
-      "focus": 16.7
+      "at": 18.41,
+      "focus": 20.4
     },
     "notes": {
-      "at": 18.9,
-      "focus": 23.38
+      "at": 22.6,
+      "focus": 27.09
     },
     "transcript": {
-      "at": 25.57,
-      "focus": 28.78
+      "at": 29.27,
+      "focus": 36.43
     },
     "search": {
-      "at": 30.25,
-      "focus": 33.39
+      "at": 37.9,
+      "focus": 41.03
     }
   }
 }

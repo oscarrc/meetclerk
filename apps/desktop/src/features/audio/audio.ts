@@ -1,7 +1,9 @@
 import { capture } from '../../shared/bridge'
-import type { WaveSample } from '../../shared/types'
+import type { LiveUpdate, WaveSample } from '../../shared/types'
 
 export async function startAudio(
+  id: string,
+  onLive: (update: LiveUpdate) => void,
   onLevels: (...levels: WaveSample) => void,
   onWarning: (message: string) => void,
 ) {
@@ -14,7 +16,8 @@ export async function startAudio(
     failure = message
     onWarning(message)
   }
-  const unsubscribe = capture.listen(({ levels, warning }) => {
+  const unsubscribe = capture.listen(({ levels, warning, meetingId, live }) => {
+    if (live && id === meetingId) onLive(live)
     if (warning) warn(warning)
     if (!levels || paused) return
     inputs.forEach((input, i) => {

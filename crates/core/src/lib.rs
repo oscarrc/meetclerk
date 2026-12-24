@@ -129,7 +129,8 @@ impl Library {
     pub fn settings(&self) -> Result<Value> {
         let mut settings = json!({
             "transcriber": "tiny", "summarizer": "extractive", "language": "auto",
-            "embedder": "multilingual", "auto": [], "excluded": []
+            "embedder": "multilingual", "auto": [], "excluded": [],
+            "liveTranscription": true, "distinguishSpeakers": false
         });
         if let Some(saved) = self
             .db

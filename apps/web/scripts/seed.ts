@@ -1,7 +1,7 @@
 import { excerpt, summary } from './atlas.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
@@ -9,32 +9,29 @@ const dir = process.argv[2]
 const db = new DatabaseSync(join(dir, 'library.sqlite'))
 db.exec(readFileSync('../../crates/core/src/schema.sql', 'utf8'))
 db.prepare('INSERT INTO settings VALUES (1,?)').run(
-  JSON.stringify({ onboarded: true, hideRecordingNotice: true }),
+  JSON.stringify({ onboarded: true, hideRecordingNotice: true, language: 'en' }),
 )
-const lines = [
-  'Before we close, can we settle the new workspace design for Atlas?',
-  'Yes. Everyone found their recent projects faster with the simpler sidebar.',
-  'Let’s keep the sidebar collapsed by default and put recent projects first.',
-  'What about the command menu? People had trouble finding it in the first round.',
-  'We agreed to keep the keyboard shortcut visible next to search.',
-  'I’ll update the prototype today. Can we run the next usability test on Friday?',
-  'Friday works. I’ll book the sessions and share the interview guide.',
-  'Great. Let’s check the results together on Monday before we ship.',
+const audio = process.env.MEETCLERK_DEMO_AUDIO
+const whisper = process.env.MEETCLERK_DEMO_WHISPER
+if (!audio || !whisper) throw new Error('Provide MEETCLERK_DEMO_AUDIO and MEETCLERK_DEMO_WHISPER')
+mkdirSync(join(dir, 'models'), { recursive: true })
+copyFileSync(whisper, join(dir, 'models', 'ggml-tiny.bin'))
+
+const lines: [number, string, string][] = [
+  [0, 'You', 'Can we settle the new workspace design for Atlas?'],
+  [5, 'Speaker 1', 'Everyone found their recent projects faster with the simpler sidebar.'],
+  [12, 'You', 'What about the command menu? People had trouble finding it in the first round.'],
+  [21, 'Speaker 1', 'We agreed to keep the keyboard shortcut visible next to search.'],
+  [25, 'You', 'I’ll update the prototype today. Can we run the next usability test on Friday?'],
+  [31, 'Speaker 1', 'Friday works. I’ll book the sessions and share the interview guide.'],
+  [36, 'You', 'Great. Let’s check the results together on Monday before we ship.'],
 ]
-const audio: Buffer[] = []
-let frames = 0
-const segments = lines.map((text, i) => {
-  const raw = execFileSync('espeak-ng', ['--stdout', '-v', i % 2 ? 'en-us' : 'en-gb', '-s', '148', text])
-  const pcm = execFileSync(
-    'ffmpeg',
-    ['-loglevel', 'error', '-i', 'pipe:0', '-ar', '16000', '-ac', '2', '-f', 's16le', 'pipe:1'],
-    { input: raw, maxBuffer: 4000000 },
-  )
-  const start = frames / 16000
-  audio.push(pcm)
-  frames += pcm.length / 4
-  return { start, end: frames / 16000, text }
-})
+const segments = lines.map(([start, speaker, text], i) => ({
+  start,
+  end: lines[i + 1]?.[0] ?? 41,
+  text,
+  speaker,
+}))
 const now = new Date()
 const day = (offset: number, hour: number, minute = 0) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute)
@@ -97,7 +94,7 @@ for (const [i, title] of titles.entries()) {
     title,
     start,
     status: 'Ready',
-    duration: i ? [0, 1536, 875, 1145, 2484, 1673][i] : frames / 16000,
+    duration: i ? [0, 1536, 875, 1145, 2484, 1673][i] : 41,
     participants: [],
     audio: !i,
     private: false,
@@ -116,18 +113,19 @@ for (const [i, title] of titles.entries()) {
     summary: i ? excerpts[i] : summary,
   }
   if (!i) {
-    writeFileSync(join(dir, 'speech.pcm'), Buffer.concat(audio))
     execFileSync('ffmpeg', [
       '-loglevel',
       'error',
-      '-f',
-      's16le',
+      '-stream_loop',
+      '-1',
+      '-i',
+      audio,
+      '-t',
+      '41',
       '-ar',
       '16000',
       '-ac',
       '2',
-      '-i',
-      join(dir, 'speech.pcm'),
       join(dir, id + '.wav'),
     ])
   }

@@ -53,6 +53,10 @@ Click **Update to v…** to download and verify the signed update. Meetclerk ins
 6. Meetings open on Summary. For a transcript match, choose Transcript to see the highlighted passage and select it for playback. Edit the title, summary or notes. Download offers the full meeting, summary or notes as Markdown, the transcript as text and saved audio as WAV.
 7. To keep the text, choose **Remove audio**. To delete the saved meeting, select the trash icon next to Download and confirm **Delete meeting**. This removes its local recording, transcript, summary, notes and search entries. Exported files and the original calendar event stay intact.
 
+With Whisper installed, live captions appear above the recorder. Toggle the captions button to hide or show them. “You” is the microphone and “Others” is audio playing on the computer. Recent words may change. If live processing falls behind, the recording continues and Meetclerk finishes transcribing when you save. To transcribe only after recording, turn off **Settings → Recording → Live transcript**.
+
+Enable **Settings → Local models → Distinguish individual speakers** to download two additional models (36 MB). Meetclerk groups voices locally after you stop. Click the pencil next to a label in **Transcript** to name that speaker throughout the meeting and in text exports. Names are specific to one meeting. Check the labels if people share a microphone or talk at the same time.
+
 Use Ctrl+K (Command+K on macOS) to search. SQLite FTS5 finds words and prefixes. To see related meetings below keyword results, install a MiniLM model in onboarding or Settings → Local models. Multilingual MiniLM L12 (132 MB) is recommended for searches across languages, including Spanish and English. English MiniLM L6 (25 MB) uses less memory. Choose Keywords only to skip both. Meetclerk indexes saved titles, summaries, notes and transcript passages locally. Switching models rebuilds the vector index locally without changing meeting content. Rust compares the query with passage vectors stored in the same SQLite database. Keyword search remains available during indexing or if the model fails to load. MCP search remains keyword-only.
 
 Summaries start with a sentence for the timeline. Key excerpts uses English and Spanish cues to group transcript sentences into key points, decisions, tasks and questions. Task owners and dates are extracted from common phrases and may be missed. Qwen3 generates the opening sentence and explains the key points. Generated text can contain errors. Verify important statements against the recording. Whisper Tiny, Base and Small and Qwen3 0.6B, 1.7B, 4B and 8B run locally. Larger models need more memory. The app queues one inference job at a time.
@@ -98,7 +102,7 @@ Meetclerk runs on Tauri 2 and Rust. The TypeScript frontend built with React and
 | `crates/audio` | Native input capture, stereo WAV writing and recovery |
 | `crates/core` | SQLite library, draft retention and the stdio MCP server |
 | `crates/calendar` | iCalendar, Webcal, Google and Microsoft calendars |
-| `crates/transcribe` | Whisper transcription in an isolated worker |
+| `crates/transcribe` | Separate workers for Whisper transcription and local speaker detection |
 
 Cargo and pnpm share the repository root. The [Astro website](apps/web/README.md) lives in `apps/web`. Start it with `pnpm --filter @meetclerk/web dev`. Each app owns its dependencies. Use `pnpm --filter meetclerk add <package>` for desktop UI dependencies. Commit both lockfiles.
 

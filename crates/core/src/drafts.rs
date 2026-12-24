@@ -104,7 +104,7 @@ impl Library {
         // Commit the transcript before deleting the only copy of the recording.
         self.update(
             id,
-            json!({"segments":result["segments"],"summary":result["summary"]}),
+            json!({"segments":result["segments"],"summary":result["summary"],"speakerFallback":result["speakerFallback"] == true}),
         )?;
         fs::remove_file(self.draft(id)?)?;
         self.update(

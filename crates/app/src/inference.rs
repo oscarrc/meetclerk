@@ -120,20 +120,36 @@ pub fn summarize_worker(path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn process(models: &Models, worker: &Path, wav: &Path, settings: &Value) -> Result<Value> {
+pub fn process(
+    models: &Models,
+    worker: &Path,
+    wav: &Path,
+    settings: &Value,
+    prefix: crate::live::Prefix,
+) -> Result<Value> {
     let _guard = models.processing.lock();
     let speech = models.file(settings, "transcriber")?;
     let output = Command::new(worker)
         .arg(speech)
         .arg(wav)
         .arg(settings["language"].as_str().unwrap_or("auto"))
+        .arg(prefix.frames.to_string())
         .output()
         .context("Cannot start transcription worker")?;
     ensure!(
         output.status.success(),
         "Transcription stopped. Your recording is safe."
     );
-    let segments: Vec<Value> = serde_json::from_slice(&output.stdout)?;
+    let mut segments = prefix.segments;
+    segments.extend(serde_json::from_slice::<Vec<Value>>(&output.stdout)?);
+    let speaker_fallback = !segments.is_empty()
+        && settings["distinguishSpeakers"] == true
+        && crate::speakers::refine(models, worker, wav, &mut segments).is_err();
+    for line in &mut segments {
+        if let Some(obj) = line.as_object_mut() {
+            obj.remove("words");
+        }
+    }
     let mut generated = String::new();
     if !segments.is_empty() && settings["summarizer"] != "extractive" {
         let model = models.file(settings, "summarizer")?;
@@ -155,5 +171,7 @@ pub fn process(models: &Models, worker: &Path, wav: &Path, settings: &Value) -> 
         );
         generated = serde_json::from_slice(&result.stdout)?;
     }
-    Ok(json!({"segments":segments,"summary":crate::summary::format(&segments,&generated)}))
+    Ok(
+        json!({"speakerFallback":speaker_fallback,"segments":segments,"summary":crate::summary::format(&segments,&generated)}),
+    )
 }

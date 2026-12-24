@@ -39,7 +39,7 @@ run(
   ...(release ? ['--release'] : []),
 )
 fs.mkdirSync(workers, { recursive: true })
-for (const name of ['meetclerk-transcribe', 'meetclerk-mcp']) {
+for (const name of ['meetclerk-transcribe', 'meetclerk-speakers', 'meetclerk-mcp']) {
   fs.copyFileSync(path.join(target, name + suffix), path.join(workers, name + suffix))
 }
 if (action === 'test') run('cargo', 'test', '--workspace', ...args)

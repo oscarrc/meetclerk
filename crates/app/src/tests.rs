@@ -101,3 +101,38 @@ fn calendar_connected_during_setup_survives_restart_without_auto_recording() -> 
     assert_eq!(state["settings"]["onboarded"], true);
     Ok(())
 }
+
+#[test]
+fn renaming_a_speaker_updates_the_meeting_and_exports_only_matching_lines() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let app = Application::open(temp.path(), temp.path())?;
+    let id = seed(&app)?;
+    app.library.lock().update(
+        &id,
+        json!({"segments":[
+            {"speaker":"Speaker 1","start":1,"text":"First"},
+            {"speaker":"You","start":2,"text":"Second"},
+            {"speaker":"Speaker 1","start":3,"text":"Third"}
+        ]}),
+    )?;
+    let rename = |name: &str| {
+        app.edit(
+            &id,
+            &json!({"renameSpeaker":{"speaker":"Speaker 1","name":name}}),
+        )
+    };
+    assert!(rename("invalid\nname").is_err());
+    rename("  Maya  ")?;
+    for ext in ["md", "txt"] {
+        let file = temp.path().join(ext);
+        app.export(&id, ext, |_| Ok(Some(file.clone())))?;
+        let text = fs::read_to_string(&file)?;
+        assert_eq!(text.matches("Maya: ").count(), 2);
+        assert!(text.contains("You: Second"));
+    }
+    rename("")?;
+    assert!(app.library.lock().get(&id)?["segments"][0]
+        .get("speakerName")
+        .is_none());
+    Ok(())
+}

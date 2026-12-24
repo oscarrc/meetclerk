@@ -1,5 +1,8 @@
 export type WaveSample = [number, number]
+export type LiveUpdate = { deferred: true } | { segments: Segment[]; committed: boolean }
 export interface CaptureEvent {
+  meetingId?: string
+  live?: LiveUpdate
   warning?: string
   levels?: WaveSample
 }
@@ -11,6 +14,8 @@ export interface PlaybackState {
   current?: number
 }
 export interface Segment {
+  speaker?: string
+  speakerName?: string
   start: number
   end: number
   text: string
@@ -32,6 +37,7 @@ export interface Meeting {
   error?: string
   notes: string
   summary: string
+  speakerFallback?: boolean
   excerpt: string
   segments: Segment[]
 }
@@ -61,7 +67,7 @@ export interface CalendarEvent {
 export type ModelKind = 'transcriber' | 'summarizer' | 'embedder'
 export interface Model {
   id: string
-  kind: ModelKind
+  kind: ModelKind | 'speaker'
   name: string
   description?: string
   license?: string
@@ -71,6 +77,8 @@ export interface Model {
   progress: number | null
 }
 export interface Settings extends Record<ModelKind, string> {
+  liveTranscription?: boolean
+  distinguishSpeakers?: boolean
   onboarded?: boolean
   hideRecordingNotice?: boolean
   shortcut: string
@@ -95,7 +103,9 @@ export interface AppState {
 }
 
 export type ExportFormat = 'md' | 'summary' | 'txt' | 'notes' | 'wav'
-export type MeetingEdit = Partial<Pick<Meeting, 'title' | 'summary' | 'notes' | 'private'>>
+export type MeetingEdit = Partial<Pick<Meeting, 'title' | 'summary' | 'notes' | 'private'>> & {
+  renameSpeaker?: { speaker: string; name: string }
+}
 export interface CommandArgs {
   state: []
   checkUpdate: []
