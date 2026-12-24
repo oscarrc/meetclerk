@@ -8,7 +8,49 @@ permissions:
   contents: read
 
 jobs:
+  # A macOS packaging revision reuses the published binaries for the same version.
+  repackage-macos:
+    if: contains(github.ref_name, '-macos.')
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign the original app and its workers and rebuild the disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME%-macos.*}"
+          dmg="Meetclerk-${version#v}-macOS-arm64.dmg"
+          gh release download "$version" --pattern "$dmg"
+          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$version" |
+            jq -er --arg name "$dmg" '.assets[] | select(.name == $name) | .digest')
+          echo "${digest#sha256:}  $dmg" | shasum -a 256 --check
+          mkdir source image release
+          hdiutil attach -readonly -nobrowse -mountpoint "$PWD/source" "$dmg"
+          ditto source/Meetclerk.app image/Meetclerk.app
+          hdiutil detach "$PWD/source"
+          test "$(plutil -extract CFBundleShortVersionString raw image/Meetclerk.app/Contents/Info.plist)" = "${version#v}"
+          for binary in image/Meetclerk.app/Contents/Resources/workers/meetclerk-*; do
+            codesign --force --sign - "$binary"
+          done
+          codesign --force --sign - image/Meetclerk.app
+          ln -s /Applications image/Applications
+          hdiutil create -fs HFS+ -volname Meetclerk -srcfolder image -format UDZO "release/$dmg"
+      - name: Verify the installed macOS app and launch it
+        run: bash .github/scripts/verify-macos.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Meetclerk-macOS-arm64
+          path: release/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
   package:
+    if: "!contains(github.ref_name, '-macos.')"
     strategy:
       fail-fast: false
       matrix:
@@ -55,34 +97,7 @@ jobs:
           NO_STRIP: 'true'
       - name: Verify the installed macOS app and launch it
         if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          volume="$RUNNER_TEMP/volume"
-          app="$RUNNER_TEMP/Meetclerk.app"
-          profile="$RUNNER_TEMP/test-profile"
-          mkdir "$volume"
-          hdiutil verify release/*.dmg
-          hdiutil attach -readonly -nobrowse -mountpoint "$volume" release/*.dmg
-          ditto "$volume/Meetclerk.app" "$app"
-          hdiutil detach "$volume"
-
-          test -s "$app/Contents/_CodeSignature/CodeResources"
-          codesign --verify --deep --strict --verbose=2 "$app"
-          for worker in meetclerk-mcp meetclerk-transcribe; do
-            binary="$app/Contents/Resources/workers/$worker"
-            test -x "$binary"
-            codesign --verify --strict --verbose=2 "$binary"
-          done
-
-          open -n "$app" --args "--user-data-dir=$profile"
-          for attempt in {1..30}; do
-            if test -s "$profile/library.sqlite"; then break; fi
-            sleep 1
-          done
-          test -s "$profile/library.sqlite"
-          sleep 5
-          pid=$(pgrep -f "user-data-dir=$profile")
-          kill "$pid"
+        run: bash .github/scripts/verify-macos.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Meetclerk-${{ matrix.name }}
