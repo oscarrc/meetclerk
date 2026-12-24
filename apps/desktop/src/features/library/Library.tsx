@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useState, type RefObject } from 'react'
 import { Mic } from 'lucide-react'
 import { ExpandingButton } from '../../components/ExpandingButton'
 import { date, day } from '../../shared/format'
@@ -8,6 +8,8 @@ import { useRecorder } from '../audio/useRecorder'
 import { MeetingDetail } from '../meetings/MeetingDetail'
 import { Preferences } from '../settings/Preferences'
 import { Agenda } from './Agenda'
+import { EventDetail } from './EventDetail'
+import { indexMeetings } from './history'
 import { LibrarySidebar } from './LibrarySidebar'
 import { Month } from './Month'
 import { RecordingList } from './RecordingList'
@@ -52,14 +54,22 @@ export function Library({ data, run, fail, test, error, clearError }: LibraryPro
     }
   }, [])
   const current = meetings.find((m) => m.id === detail?.id)
+  const event = detail && !current && calendar.events.find((e) => e.id === detail.id)
   const today = page === 'Today',
     month = page === 'Calendar'
-  const rows = meetings.filter(
-    (m) => m.status !== 'Recording' && (!month || day(m.start) === day(selected)),
+  const { linked, saved, history } = useMemo(
+    () => indexMeetings(meetings, calendar.events),
+    [meetings, calendar.events],
   )
-  const events = calendar.events.filter((e) =>
-    month ? day(e.start) === day(selected) : e.end > now && day(e.start) === day(now),
+  const selectedDay = day(month ? selected : now)
+  const dayEvents = useMemo(
+    () => calendar.events.filter((e) => day(e.start) === selectedDay),
+    [calendar.events, selectedDay],
   )
+  const events = month ? dayEvents : dayEvents.filter((e) => e.end > now)
+  const rows = month
+    ? saved.filter((m) => day(m.start) === selectedDay && !dayEvents.some((e) => e.id === m.eventId))
+    : history.filter((item) => 'status' in item || item.end <= now)
 
   const controls = <RecorderControls recorder={rec} />
   if (rec.compact) return controls
@@ -83,12 +93,12 @@ export function Library({ data, run, fail, test, error, clearError }: LibraryPro
 
       <LibrarySidebar
         navigation={navigation}
-        active={current ? undefined : page}
+        active={current || event ? undefined : page}
         meetings={meetings}
         models={data.models}
       />
       <main ref={main}>
-        {!current && page === 'Timeline' && rows.length > 1 && <TimelineRail rows={rows} />}
+        {!current && !event && page === 'Timeline' && rows.length > 1 && <TimelineRail rows={rows} />}
         <div className="content">
           {controls}
           {current && detail ? (
@@ -99,6 +109,12 @@ export function Library({ data, run, fail, test, error, clearError }: LibraryPro
               back={back}
               position={detail.position}
               recording={rec.busy}
+            />
+          ) : event ? (
+            <EventDetail
+              event={event}
+              back={back}
+              record={event.end > now && !rec.busy ? () => rec.start(event) : undefined}
             />
           ) : (
             <>
@@ -116,19 +132,24 @@ export function Library({ data, run, fail, test, error, clearError }: LibraryPro
               {(today || month) && (
                 <Agenda
                   events={events}
+                  linked={linked}
+                  now={now}
+                  show={show}
                   connected={calendar.sources.length > 0}
                   selected={month ? selected : undefined}
                   connect={() => setSettings('Calendars')}
                   recorder={rec}
                 />
               )}
-              <RecordingList
-                rows={rows}
-                page={page}
-                now={now}
-                show={show}
-                viewAll={() => go('Timeline')}
-              />
+              {(!month || rows.length > 0) && (
+                <RecordingList
+                  rows={rows}
+                  page={page}
+                  now={now}
+                  show={show}
+                  viewAll={() => go('Timeline')}
+                />
+              )}
             </>
           )}
         </div>

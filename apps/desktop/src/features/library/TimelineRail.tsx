@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react'
 import { date, time } from '../../shared/format'
-import type { Meeting } from '../../shared/types'
+import type { HistoryItem } from './history'
 
-export function TimelineRail({ rows }: { rows: Meeting[] }) {
+export function TimelineRail({ rows }: { rows: HistoryItem[] }) {
   const rail = useRef<HTMLDivElement>(null)
   const stops = useRef<number[]>([])
   const [active, setActive] = useState(0)
@@ -90,7 +90,7 @@ export function TimelineRail({ rows }: { rows: Meeting[] }) {
         ref={rail}
         role="slider"
         tabIndex={0}
-        aria-label="Browse recordings"
+        aria-label="Browse meetings"
         aria-orientation="vertical"
         aria-valuemin={1}
         aria-valuemax={rows.length}
@@ -122,9 +122,10 @@ export function TimelineRail({ rows }: { rows: Meeting[] }) {
           <div className="rail-preview" style={{ top: mark(preview) * 8 + 4 }}>
             <strong>{meeting.title}</strong>
             <small>
-              {date(meeting.start)} · {time(meeting.start)}
+              {date(meeting.start)} ·{' '}
+              {'allDay' in meeting && meeting.allDay ? 'All day' : time(meeting.start)}
             </small>
-            <p>{meeting.excerpt}</p>
+            <p>{'excerpt' in meeting ? meeting.excerpt : 'No recording saved'}</p>
           </div>
         )}
       </div>

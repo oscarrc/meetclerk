@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { date, time, duration } from '../../shared/format'
 import type { Meeting, PlayerCommand, Run } from '../../shared/types'
 import { Player } from '../audio/Player'
+import { DeleteMeeting } from './DeleteMeeting'
 import { DownloadMenu } from './DownloadMenu'
 import { DraftDecision } from './DraftDecision'
 import { MeetingContent } from './MeetingContent'
@@ -49,6 +50,7 @@ export function MeetingDetail({ meeting, run, back, position, recording }: Meeti
           </p>
         </div>
         {!meeting.pending && <DownloadMenu meeting={meeting} run={run} />}
+        {!meeting.pending && <DeleteMeeting meeting={meeting} run={run} onDeleted={back} />}
       </header>
       {meeting.participants.length > 0 && (
         <p className="participants">{meeting.participants.join(', ')}</p>

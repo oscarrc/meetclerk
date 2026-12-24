@@ -46,6 +46,7 @@ impl Library {
         fs::create_dir_all(dir)?;
         let db = Connection::open(dir.join("library.sqlite"))?;
         db.execute_batch(include_str!("schema.sql"))?;
+        db.execute("DELETE FROM dismissed_events WHERE ends_at<=?", [now()])?;
         Ok(Self {
             db,
             dir: dir.to_owned(),
@@ -150,10 +151,11 @@ impl Library {
 
     pub fn recorded_events(&self) -> Result<Value> {
         let mut stmt = self.db.prepare(
-            "SELECT json_extract(data,'$.eventId') AS event FROM meetings WHERE event IS NOT NULL",
+            "SELECT json_extract(data,'$.eventId') AS event FROM meetings WHERE event IS NOT NULL
+             UNION SELECT id FROM dismissed_events WHERE ends_at > ?",
         )?;
         let rows = stmt
-            .query_map([], |r| r.get(0))?
+            .query_map([now()], |r| r.get(0))?
             .collect::<rusqlite::Result<Vec<String>>>()?;
         Ok(json!(rows))
     }

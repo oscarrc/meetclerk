@@ -20,7 +20,7 @@ export function useLibraryNavigation() {
       if (
         e.defaultPrevented ||
         (e.target instanceof HTMLElement &&
-          (e.target.isContentEditable || e.target.closest('.meeting-editor')))
+          (e.target.isContentEditable || e.target.closest('.meeting-editor, [role="dialog"]')))
       )
         return
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {

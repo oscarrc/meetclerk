@@ -45,12 +45,15 @@ On Linux, mark the AppImage executable before opening it. Debian and Ubuntu prov
 4. Closing the window hides it in the tray. Scheduled end reminders never stop capture. To quit, use the tray menu. Quitting while recording requires confirmation and leaves a recoverable draft.
 5. On Stop, replay the draft. Keep audio saves the WAV and starts processing. Keep text only removes the temporary WAV after a transcript and summary are saved. If processing fails, the draft remains available for retry. Discard requires confirmation. Drafts remain on disk until you choose.
 6. Meetings open on Summary. For a transcript match, choose Transcript to see the highlighted passage and select it for playback. Edit the title, summary or notes. Download offers the full meeting, summary or notes as Markdown, the transcript as text and saved audio as WAV.
+7. To keep the text, choose **Remove audio**. To delete the saved meeting, select the trash icon next to Download and confirm **Delete meeting**. This removes its local recording, transcript, summary, notes and search entries. Exported files and the original calendar event stay intact.
 
 Use Ctrl+K (Command+K on macOS) to search. SQLite FTS5 finds words and prefixes. Related meetings appear below these results as Meetclerk indexes saved titles, summaries, notes and transcript passages locally. Multilingual MiniLM L12 is the default and supports Spanish and English across languages. Choose English MiniLM L6 in onboarding or Settings → Local models for lower memory use. Switching models rebuilds the vector index locally without changing meeting content. Rust compares the query with passage vectors stored in the same SQLite database. Keyword search remains available during indexing or if the model fails to load. MCP search remains keyword-only.
 
 Summaries start with a sentence for the timeline. Key excerpts uses English and Spanish cues to group transcript sentences into key points, decisions, tasks and questions. Task owners and dates are extracted from common phrases and may be missed. Qwen3 generates the opening sentence and explains the key points. Generated text can contain errors. Verify important statements against the recording. Whisper Tiny, Base and Small and Qwen3 0.6B, 1.7B, 4B and 8B run locally. Larger models need more memory. The app queues one inference job at a time.
 
 ## Calendars
+
+Calendar shows synced events even when you never recorded them. After a scheduled event ends, it also appears in Timeline. If you delete its last saved meeting, **No recording** opens the event details. Deleting a meeting during its calendar slot suppresses automatic recording for the rest of that occurrence.
 
 In Settings, import an iCalendar file, subscribe to an HTTPS or Webcal feed, or connect a provider. The app refreshes connected sources on startup and every 15 minutes. A connected file must remain at its original path. Automatic recording is off by default. You can enable it separately for each source. Private and all-day events never auto-start.
 

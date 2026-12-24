@@ -53,11 +53,32 @@ impl Library {
 
     pub fn discard(&self, id: &str) -> Result<()> {
         ensure!(self.get(id)?["pending"] == true, "Already saved");
-        remove_if_present(&self.draft(id)?)?;
+        self.remove_entry(id, self.draft(id)?, None)
+    }
+
+    pub fn delete_meeting(&self, id: &str) -> Result<()> {
+        let m = self.get(id)?;
+        ensure!(
+            m["pending"] == false && m["status"] != "Recording" && m["status"] != "Processing",
+            "Only saved meetings that have finished processing can be deleted"
+        );
+        let event = m["eventId"].as_str().zip(m["end"].as_i64());
+        self.remove_entry(id, self.audio(id)?, event)
+    }
+
+    fn remove_entry(&self, id: &str, path: PathBuf, event: Option<(&str, i64)>) -> Result<()> {
         let tx = self.db.unchecked_transaction()?;
+        // Deleting an ongoing meeting must not trigger another automatic recording.
+        if let Some((event_id, end)) = event.filter(|(_, end)| *end > now()) {
+            tx.execute(
+                "INSERT OR REPLACE INTO dismissed_events VALUES(?, ?)",
+                (event_id, end),
+            )?;
+        }
         tx.execute("DELETE FROM embeddings WHERE id=?", [id])?;
         tx.execute("DELETE FROM search WHERE id=?", [id])?;
         tx.execute("DELETE FROM meetings WHERE id=?", [id])?;
+        remove_if_present(&path)?;
         tx.commit()?;
         Ok(())
     }

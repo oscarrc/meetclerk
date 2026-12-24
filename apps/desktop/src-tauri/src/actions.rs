@@ -249,6 +249,11 @@ pub fn dispatch(app: &AppHandle, action: &str, args: Value) -> Result<Value> {
             d.library.lock().update(id, patch)?;
             return Ok(json!(true));
         }
+        "deleteMeeting" => {
+            d.playback.lock().stop(id);
+            d.library.lock().delete_meeting(id)?;
+            return Ok(json!(true));
+        }
         "removeAudio" => {
             d.playback.lock().stop(id);
             let lib = d.library.lock();

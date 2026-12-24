@@ -1,7 +1,7 @@
 {
   "name": "meetclerk",
   "productName": "Meetclerk",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Record and revisit meetings on your desktop",
   "author": "Meetclerk",
@@ -9,7 +9,7 @@
     "ui": "pnpm run typecheck && node scripts/search-model.ts && vite build --base ./",
     "build": "pnpm run ui && node scripts/native.ts build",
     "start": "pnpm run ui && node scripts/native.ts start",
-    "test": "pnpm run ui && node scripts/native.ts test",
+    "test": "node --test test/history.test.ts && pnpm run ui && node scripts/native.ts test",
     "package": "pnpm run ui && node scripts/native.ts package",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
   },

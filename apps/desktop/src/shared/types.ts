@@ -112,6 +112,7 @@ export interface CommandArgs {
   retry: [id: string]
   edit: [id: string, patch: MeetingEdit]
   removeAudio: [id: string]
+  deleteMeeting: [id: string]
   play: [id: string]
   playback: [id: string, command: PlaybackAction | 'stop', seconds?: number]
   export: [id: string, format: ExportFormat]
@@ -133,6 +134,7 @@ interface Results {
   stopCapture: number | null
   finish: string | null
   edit: boolean
+  deleteMeeting: boolean
   play: { samples: WaveSample[] }
   playback: PlaybackState | null
   search: SearchHit[]

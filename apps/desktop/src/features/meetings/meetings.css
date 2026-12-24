@@ -127,3 +127,11 @@ article {
 .meeting-editor [contenteditable] :is(h1, h2, h3, h4) {
   margin-bottom: 6px;
 }
+.delete-meeting {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.delete-meeting > .line {
+  justify-content: flex-end;
+}
