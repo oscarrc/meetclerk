@@ -19,7 +19,7 @@ const panels = [
     label: 'Local models',
     icon: BrainCircuit,
     group: 'Preferences',
-    description: 'Choose how Meetclerk transcribes and summarizes on this device.',
+    description: 'Choose local models for transcription, summaries and search.',
   },
   {
     label: 'Calendars',

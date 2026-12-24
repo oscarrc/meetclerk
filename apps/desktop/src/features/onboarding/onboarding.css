@@ -53,3 +53,30 @@
     margin-top: 0;
   }
 }
+.setup-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.setup-step span {
+  width: 52px;
+  height: 3px;
+  background: linear-gradient(to right, var(--ink) 48%, transparent 48% 52%, var(--line) 52%);
+  border-radius: 2px;
+}
+.setup-step .complete {
+  background: linear-gradient(to right, var(--ink) 48%, transparent 48% 52%, var(--ink) 52%);
+}
+.choices h2:focus {
+  outline: none;
+}
+.setup-calendar {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.setup-calendar .line {
+  min-width: 0;
+}

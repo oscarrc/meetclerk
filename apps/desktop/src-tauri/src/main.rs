@@ -1,33 +1,16 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod actions;
-mod export;
-mod inference;
-mod models;
-mod playback;
-mod search;
 mod shell;
-mod summary;
 
 use anyhow::{Context, Result};
-use meetclerk_audio::Recorder;
-use meetclerk_calendar::Calendar;
-use meetclerk_core::Library;
+use meetclerk_app::Application;
 use parking_lot::Mutex;
 use serde_json::Value;
-use std::{env, path::PathBuf, thread, time::Duration};
+use std::{env, path::PathBuf, sync::Arc, thread, time::Duration};
 use tauri::{AppHandle, Manager, PhysicalSize, WindowEvent};
 
 struct Desktop {
-    dir: PathBuf,
-    resources: PathBuf,
-    library: Mutex<Library>,
-    calendar: Calendar,
-    models: models::Models,
-    memory: u64,
-    search: Mutex<search::Search>,
-    active: Mutex<Option<String>>,
-    recorder: Mutex<Option<Recorder>>,
-    playback: Mutex<playback::Playback>,
+    app: Arc<Application>,
     size: Mutex<Option<PhysicalSize<u32>>>,
     listening: Mutex<bool>,
     clipboard: Mutex<Option<arboard::Clipboard>>,
@@ -45,7 +28,9 @@ async fn meet(app: AppHandle, action: String, args: Value) -> Result<Value, Stri
 fn main() -> Result<()> {
     let mut args = env::args_os().skip(1);
     if args.next().is_some_and(|s| s == "--summarize") {
-        return inference::summarize_worker(&PathBuf::from(args.next().context("Missing model")?));
+        return meetclerk_app::summarize_worker(&PathBuf::from(
+            args.next().context("Missing model")?,
+        ));
     }
     let dir = env::args()
         .skip(1)
@@ -64,22 +49,10 @@ fn main() -> Result<()> {
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![meet])
         .setup(move |app| {
-            let library = Library::open(&dir)?;
-            library.restore()?;
-            let mut system = sysinfo::System::new();
-            system.refresh_memory();
-            let memory = (system.total_memory() + (1 << 29)) >> 30;
+            let service = Application::open(&dir, &app.path().resource_dir()?.join("workers"))?;
+            service.index_in_background();
             app.manage(Desktop {
-                resources: app.path().resource_dir()?,
-                calendar: Calendar::open(&dir)?,
-                models: models::Models::new(&dir)?,
-                dir,
-                library: Mutex::new(library),
-                memory,
-                search: Mutex::default(),
-                active: Mutex::default(),
-                recorder: Mutex::default(),
-                playback: Mutex::default(),
+                app: service,
                 size: Mutex::default(),
                 listening: Mutex::default(),
                 clipboard: Mutex::default(),
@@ -88,19 +61,10 @@ fn main() -> Result<()> {
             let handle = app.handle().clone();
             thread::spawn(move || loop {
                 let d = handle.state::<Desktop>();
-                if d.calendar.refresh().is_ok() {
+                if d.app.calendar.refresh().is_ok() {
                     actions::update(&handle);
                 }
                 thread::sleep(Duration::from_secs(900));
-            });
-            let handle = app.handle().clone();
-            thread::spawn(move || {
-                let d = handle.state::<Desktop>();
-                let settings = d.library.lock().settings();
-                if let Ok(settings) = settings {
-                    let model = settings["embedder"].as_str().unwrap_or("multilingual");
-                    let _ = d.search.lock().related(&d.dir, &d.resources, model, "");
-                };
             });
             Ok(())
         })
@@ -113,12 +77,7 @@ fn main() -> Result<()> {
         .build(tauri::generate_context!())?
         .run(|app, event| {
             if let tauri::RunEvent::ExitRequested { api, .. } = event {
-                if app
-                    .state::<Desktop>()
-                    .active
-                    .try_lock()
-                    .is_none_or(|s| s.is_some())
-                {
+                if !app.state::<Desktop>().app.idle() {
                     api.prevent_exit();
                     shell::show(app);
                 }

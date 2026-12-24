@@ -17,9 +17,10 @@ interface SidebarProps {
   active?: Page
   meetings: Meeting[]
   models: Model[]
+  embedder: string
 }
 
-export function LibrarySidebar({ navigation, active, meetings, models }: SidebarProps) {
+export function LibrarySidebar({ navigation, active, meetings, models, embedder }: SidebarProps) {
   const { searching, setSearching, go, show } = navigation
   return (
     <aside>
@@ -35,7 +36,14 @@ export function LibrarySidebar({ navigation, active, meetings, models }: Sidebar
         Search
         <kbd>{platform === 'darwin' ? '⌘' : 'Ctrl'} + K</kbd>
       </button>
-      {searching && <MeetingSearch meetings={meetings} show={show} close={() => setSearching(false)} />}
+      {searching && (
+        <MeetingSearch
+          missingModel={models.some((m) => m.id === embedder && !m.installed && m.progress == null)}
+          meetings={meetings}
+          show={show}
+          close={() => setSearching(false)}
+        />
+      )}
       <nav>
         {nav.map(([name, Icon]) => (
           <button

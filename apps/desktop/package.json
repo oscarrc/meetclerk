@@ -6,7 +6,7 @@
   "description": "Record and revisit meetings on your desktop",
   "author": "Meetclerk",
   "scripts": {
-    "ui": "pnpm run typecheck && node scripts/search-model.ts && vite build --base ./",
+    "ui": "pnpm run typecheck && vite build --base ./",
     "build": "pnpm run ui && node scripts/native.ts build",
     "start": "pnpm run ui && node scripts/native.ts start",
     "test": "node --test test/history.test.ts && pnpm run ui && node scripts/native.ts test",

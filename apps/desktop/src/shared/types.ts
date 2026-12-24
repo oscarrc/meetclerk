@@ -64,7 +64,7 @@ export interface Model {
   name: string
   description?: string
   license?: string
-  size: string
+  bytes?: number
   installed: boolean
   builtIn?: boolean
   progress: number | null
@@ -129,6 +129,7 @@ export interface CommandArgs {
   notify: [body: string]
 }
 interface Results {
+  addSource: boolean
   state: AppState
   begin: Omit<Meeting, 'excerpt'>
   stopCapture: number | null

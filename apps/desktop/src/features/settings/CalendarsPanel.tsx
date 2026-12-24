@@ -35,9 +35,11 @@ export function useCalendarForm(run: Run) {
 
   async function connect() {
     setWaiting(true)
-    await run('addSource', type, value.trim())
-    setWaiting(false)
-    setValue('')
+    try {
+      if (await run('addSource', type, value.trim())) setValue('')
+    } finally {
+      setWaiting(false)
+    }
   }
   return { type, setType, value, setValue, waiting, connect }
 }
@@ -50,7 +52,6 @@ type CalendarsPanelProps = {
 }
 
 export function CalendarsPanel({ sources, settings, run, form }: CalendarsPanelProps) {
-  const { type, setType, value, setValue, waiting, connect } = form
   function toggle(key: 'auto' | 'excluded', id: string) {
     const ids = settings[key]
     return run('configure', { [key]: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] })
@@ -105,50 +106,85 @@ export function CalendarsPanel({ sources, settings, run, form }: CalendarsPanelP
         </Card>
       ))}
       <h3>Add a calendar</h3>
-      <Card className="prefs-box" padding={0}>
-        <Setting icon={CalendarDays} label="Calendar source">
-          <Selector
-            label="Calendar source"
-            isLabelHidden
-            width={192}
-            value={type}
-            onChange={(v) => {
-              const source = calendarOptions.find((option) => option.value === v)
-              if (!source) return
-              setType(source.value)
-              setValue('')
-            }}
-            options={calendarOptions}
-          />
-        </Setting>
-        {type !== 'file' && (
-          <Setting icon={type === 'webcal' ? Link2 : KeyRound} label={calendarFields[type]}>
-            <TextInput
-              type="password"
-              label={calendarFields[type]}
-              isLabelHidden
-              width={192}
-              value={value}
-              onChange={setValue}
-            />
-          </Setting>
-        )}
-        <Setting
-          icon={type === 'file' ? FileText : Plug}
-          label={type === 'file' ? 'Import events' : 'Connect calendar'}
-          description={
-            type === 'file'
-              ? 'Choose an .ics file from this device.'
-              : type === 'webcal'
-                ? 'Subscribe to updates from this link.'
-                : 'Sign in through your browser.'
-          }
-        >
-          <Button icon={Plus} disabled={waiting || (type !== 'file' && !value.trim())} onClick={connect}>
-            {waiting ? 'Connecting…' : type === 'file' ? 'Import calendar' : 'Connect'}
-          </Button>
-        </Setting>
-      </Card>
+      <CalendarConnection form={form} />
     </>
+  )
+}
+
+export function CalendarConnection({
+  form,
+  setup = false,
+}: {
+  form: ReturnType<typeof useCalendarForm>
+  setup?: boolean
+}) {
+  const { type, setType, value, setValue, waiting, connect } = form
+  const selector = (
+    <Selector
+      label="Calendar source"
+      isLabelHidden={!setup}
+      width={setup ? undefined : 192}
+      value={type}
+      onChange={(v) => {
+        const source = calendarOptions.find((option) => option.value === v)
+        if (!source || waiting) return
+        setType(source.value)
+        setValue('')
+      }}
+      options={calendarOptions}
+    />
+  )
+  const input = type !== 'file' && (
+    <TextInput
+      type="password"
+      label={calendarFields[type]}
+      isLabelHidden={!setup}
+      width={setup ? undefined : 192}
+      value={value}
+      onChange={setValue}
+    />
+  )
+  const action = (
+    <Button
+      icon={type === 'file' ? FileText : Plus}
+      disabled={waiting || (type !== 'file' && !value.trim())}
+      onClick={connect}
+    >
+      {waiting ? 'Connecting…' : type === 'file' ? 'Choose .ics file' : 'Connect calendar'}
+    </Button>
+  )
+  const description =
+    type === 'file'
+      ? 'Keep the file in place so Meetclerk can refresh it.'
+      : type === 'webcal'
+        ? 'Meetclerk reads events from this private link.'
+        : 'Use your own OAuth client and sign in through your browser to read your primary calendar.'
+  if (setup)
+    return (
+      <div className="setup-calendar">
+        {selector}
+        {input}
+        <small>{description}</small>
+        {action}
+      </div>
+    )
+  return (
+    <Card className="prefs-box" padding={0}>
+      <Setting icon={CalendarDays} label="Calendar source">
+        {selector}
+      </Setting>
+      {type !== 'file' && (
+        <Setting icon={type === 'webcal' ? Link2 : KeyRound} label={calendarFields[type]}>
+          {input}
+        </Setting>
+      )}
+      <Setting
+        icon={type === 'file' ? FileText : Plug}
+        label={type === 'file' ? 'Import events' : 'Connect calendar'}
+        description={description}
+      >
+        {action}
+      </Setting>
+    </Card>
   )
 }

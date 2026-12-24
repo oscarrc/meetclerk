@@ -3,9 +3,8 @@ use serde_json::{json, Value};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Seek, SeekFrom, Write},
-    path::Path,
+    path::{Path, PathBuf},
 };
-use tauri_plugin_dialog::DialogExt;
 
 fn filename(title: &str, format: &str) -> String {
     let name: String = title
@@ -49,8 +48,12 @@ fn document(m: &Value, format: &str) -> String {
     format!("# {title}\n\n## Summary\n\n{summary}\n\n## Notes\n\n{notes}\n\n## Transcript\n\n{transcript}")
 }
 
-/// Run on a blocking worker so the native dialog can use the main thread.
-pub fn export(app: &tauri::AppHandle, m: &Value, path: &Path, format: &str) -> Result<()> {
+pub fn export(
+    m: &Value,
+    path: &Path,
+    format: &str,
+    choose: impl FnOnce(String) -> Result<Option<PathBuf>>,
+) -> Result<()> {
     ensure!(
         m["pending"] != true && matches!(format, "md" | "summary" | "notes" | "txt" | "wav"),
         "Export unavailable."
@@ -60,15 +63,9 @@ pub fn export(app: &tauri::AppHandle, m: &Value, path: &Path, format: &str) -> R
         "Recording unavailable."
     );
     let title = m["title"].as_str().unwrap_or("Meeting");
-    let Some(destination) = app
-        .dialog()
-        .file()
-        .set_file_name(filename(title, format))
-        .blocking_save_file()
-    else {
+    let Some(destination) = choose(filename(title, format))? else {
         return Ok(());
     };
-    let destination = destination.into_path()?;
     if destination.try_exists()? && path.try_exists()? {
         ensure!(
             destination.canonicalize()? != path.canonicalize()?,

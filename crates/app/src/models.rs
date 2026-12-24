@@ -11,7 +11,7 @@ use std::{
 };
 
 static CATALOG: LazyLock<Vec<Value>> =
-    LazyLock::new(|| serde_json::from_str(include_str!("../../models.json")).unwrap());
+    LazyLock::new(|| serde_json::from_str(include_str!("../models.json")).unwrap());
 pub fn lookup(id: &str) -> Result<&'static Value> {
     CATALOG
         .iter()
@@ -29,7 +29,7 @@ pub fn verify(path: &Path, m: &Value) -> Result<()> {
     Ok(())
 }
 pub struct Models {
-    pub dir: PathBuf,
+    dir: PathBuf,
     progress: Mutex<HashMap<String, f64>>,
     pub processing: Mutex<()>,
 }
@@ -57,19 +57,25 @@ impl Models {
             .iter()
             .cloned()
             .map(|mut m| {
-                let bytes = m["bytes"].as_u64().unwrap_or_default();
-                m["size"] = json!(if bytes == 0 {
-                    "Built in".into()
-                } else if bytes >= 1_000_000_000 {
-                    format!("{:.2} GB", bytes as f64 / 1e9)
-                } else {
-                    format!("{} MB", bytes.div_ceil(1_000_000))
-                });
                 m["installed"] = json!(self.installed(&m));
                 m["progress"] = json!(progress.get(m["id"].as_str().unwrap()));
                 m
             })
             .collect()
+    }
+    pub fn embedding(&self, id: &str) -> Result<Option<PathBuf>> {
+        let model = lookup(id)?;
+        ensure!(model["kind"] == "embedder", "Choose a search model.");
+        if model["builtIn"] == true || !self.installed(model) {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.dir.join(
+                model["file"]
+                    .as_str()
+                    .context("Missing search model file")?,
+            ),
+        ))
     }
     pub fn file(&self, settings: &Value, kind: &str) -> Result<PathBuf> {
         let m = lookup(settings[kind].as_str().context("Missing model")?)?;
@@ -102,6 +108,7 @@ impl Models {
     }
     pub fn install(&self, id: &str, source: Option<PathBuf>, notify: impl Fn()) -> Result<()> {
         let m = lookup(id)?;
+        ensure!(m["builtIn"] != true, "Built-in model");
         if self.installed(m) {
             return Ok(());
         }
@@ -131,10 +138,15 @@ impl Models {
                 if offset >= size {
                     offset = 0;
                 }
-                let url = format!(
-                    "https://huggingface.co/{}/{file}",
-                    m["repository"].as_str().unwrap()
-                );
+                let url = match m["url"].as_str() {
+                    Some(url) => url.to_owned(),
+                    None => format!(
+                        "https://huggingface.co/{}/{file}",
+                        m["repository"]
+                            .as_str()
+                            .context("Missing model repository")?
+                    ),
+                };
                 let mut request = reqwest::blocking::Client::builder()
                     .timeout(std::time::Duration::from_secs(1800))
                     .build()?
@@ -180,6 +192,10 @@ impl Models {
                     }
                 }
             }
+            ensure!(
+                temp.metadata()?.len() == size,
+                "Incomplete download. Retry to resume."
+            );
             verify(&temp, m)?;
             fs::rename(&temp, &target)?;
             if source.is_some() {

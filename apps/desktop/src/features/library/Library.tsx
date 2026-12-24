@@ -96,6 +96,7 @@ export function Library({ data, run, fail, test, error, clearError }: LibraryPro
         active={current || event ? undefined : page}
         meetings={meetings}
         models={data.models}
+        embedder={data.settings.embedder}
       />
       <main ref={main}>
         {!current && !event && page === 'Timeline' && rows.length > 1 && <TimelineRail rows={rows} />}

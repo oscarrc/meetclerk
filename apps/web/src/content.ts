@@ -104,11 +104,11 @@ export const questions = [
     items: [
       [
         'Can I use Meetclerk offline?',
-        'Yes. Recording works without models or an account. Download transcription and summary models from Hugging Face or import supported files once. Installed models work offline. Connected calendars need a network connection to refresh.',
+        'Yes. Recording works without models or an account. Download models for transcription, summaries or semantic search from Hugging Face or import supported files once. Installed models work offline. Connected calendars need a network connection to refresh.',
       ],
       [
         'How does semantic search work?',
-        'Press Ctrl+K or Command+K. Exact words and prefixes appear first, with related meetings below. MiniLM compares your query with titles, summaries, notes and transcript passages on your device. Both search models are bundled. Keyword search still works while the index builds.',
+        'Press Ctrl+K or Command+K to find words and prefixes without a download. For related results, install English or multilingual MiniLM in Settings → Local models. It compares your query with titles, summaries, notes and transcript passages on your device. Keyword search stays available while the index builds.',
       ],
       [
         'What goes into a summary?',
@@ -144,7 +144,7 @@ export const questions = [
       ],
       [
         'What does the beta cost, and how is it licensed?',
-        'The beta download requires no payment or subscription. Future pricing and an application license are not published in the repository. Model licenses are separate. Meetclerk lists MIT for Whisper and Apache 2.0 for Qwen3.',
+        'The beta download requires no payment or subscription. Future pricing and an application license are not published in the repository. Model licenses are separate. Meetclerk lists MIT for Whisper and Apache 2.0 for Qwen3 and MiniLM.',
       ],
     ],
   },

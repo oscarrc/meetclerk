@@ -44,7 +44,6 @@
       "icons/icon.icns"
     ],
     "resources": {
-      "../.model-cache/*.gguf": "models/",
       "workers/*": "workers/",
       "../licenses/*.txt": "licenses/"
     },

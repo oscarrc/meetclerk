@@ -17,7 +17,7 @@ Meetclerk is a local meeting recorder for Windows, macOS and Linux. It captures 
 
 ## Download
 
-Choose an installer from [GitHub Releases](https://github.com/oscarrc/meetclerk/releases). The packaged app includes the search models and does not require developer tools.
+Choose an installer from [GitHub Releases](https://github.com/oscarrc/meetclerk/releases). The installer includes recording and keyword search. Download only the models you want during setup or later in Settings.
 
 | Platform | Installer | Requirements |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ On Linux, mark the AppImage executable before opening it. Debian and Ubuntu prov
 
 ## Record and find a meeting
 
-1. Choose transcription, summary and semantic search models or skip setup. Downloads come from Hugging Face. Meetclerk verifies each file against a pinned checksum. Settings also accepts the exact model files listed in `apps/desktop/models.json`.
+1. Choose local models or continue without downloads. The second step lets you connect a calendar or skip it. Downloads come from Hugging Face. Meetclerk verifies each file against a pinned checksum. Settings also accepts the exact model files listed in `crates/app/models.json`.
 2. Run a private audio test and listen to both sides. The microphone is on the left channel and system playback is on the right. All system sounds can be captured. Tell everyone before starting.
 3. Choose Record next to an event or start an unscheduled recording. The default global shortcut is Ctrl+Shift+R on Linux and Windows or Command+Shift+R on macOS, when supported by the desktop. To change it, open Settings → Recording, click the shortcut beside Quick recording and press a new combination. Escape cancels the change.
 4. Closing the window hides it in the tray. Scheduled end reminders never stop capture. To quit, use the tray menu. Quitting while recording requires confirmation and leaves a recoverable draft.
@@ -47,7 +47,7 @@ On Linux, mark the AppImage executable before opening it. Debian and Ubuntu prov
 6. Meetings open on Summary. For a transcript match, choose Transcript to see the highlighted passage and select it for playback. Edit the title, summary or notes. Download offers the full meeting, summary or notes as Markdown, the transcript as text and saved audio as WAV.
 7. To keep the text, choose **Remove audio**. To delete the saved meeting, select the trash icon next to Download and confirm **Delete meeting**. This removes its local recording, transcript, summary, notes and search entries. Exported files and the original calendar event stay intact.
 
-Use Ctrl+K (Command+K on macOS) to search. SQLite FTS5 finds words and prefixes. Related meetings appear below these results as Meetclerk indexes saved titles, summaries, notes and transcript passages locally. Multilingual MiniLM L12 is the default and supports Spanish and English across languages. Choose English MiniLM L6 in onboarding or Settings → Local models for lower memory use. Switching models rebuilds the vector index locally without changing meeting content. Rust compares the query with passage vectors stored in the same SQLite database. Keyword search remains available during indexing or if the model fails to load. MCP search remains keyword-only.
+Use Ctrl+K (Command+K on macOS) to search. SQLite FTS5 finds words and prefixes. To see related meetings below keyword results, install a MiniLM model in onboarding or Settings → Local models. Multilingual MiniLM L12 (132 MB) is recommended for searches across languages, including Spanish and English. English MiniLM L6 (25 MB) uses less memory. Choose Keywords only to skip both. Meetclerk indexes saved titles, summaries, notes and transcript passages locally. Switching models rebuilds the vector index locally without changing meeting content. Rust compares the query with passage vectors stored in the same SQLite database. Keyword search remains available during indexing or if the model fails to load. MCP search remains keyword-only.
 
 Summaries start with a sentence for the timeline. Key excerpts uses English and Spanish cues to group transcript sentences into key points, decisions, tasks and questions. Task owners and dates are extracted from common phrases and may be missed. Qwen3 generates the opening sentence and explains the key points. Generated text can contain errors. Verify important statements against the recording. Whisper Tiny, Base and Small and Qwen3 0.6B, 1.7B, 4B and 8B run locally. Larger models need more memory. The app queues one inference job at a time.
 
@@ -55,9 +55,9 @@ Summaries start with a sentence for the timeline. Key excerpts uses English and 
 
 Calendar shows synced events even when you never recorded them. After a scheduled event ends, it also appears in Timeline. If you delete its last saved meeting, **No recording** opens the event details. Deleting a meeting during its calendar slot suppresses automatic recording for the rest of that occurrence.
 
-In Settings, import an iCalendar file, subscribe to an HTTPS or Webcal feed, or connect a provider. The app refreshes connected sources on startup and every 15 minutes. A connected file must remain at its original path. Automatic recording is off by default. You can enable it separately for each source. Private and all-day events never auto-start.
+In onboarding or Settings, connect an iCalendar file, subscribe to an HTTPS or Webcal feed, or connect a provider. The app refreshes connected sources on startup and every 15 minutes. A connected file must remain at its original path. Automatic recording is off by default. You can enable it separately for each source. Private and all-day events never auto-start.
 
-Google needs a desktop OAuth client with Calendar API access. Paste the client JSON or ID in Settings. Outlook needs a public desktop client ID with a localhost redirect and delegated Calendars.Read access. Both read the primary calendar. Credentials use the operating system keyring. Without a usable system keyring, network connections last for the current session only.
+Google needs a desktop OAuth client with Calendar API access. Paste the client JSON or ID in the calendar form. Outlook needs a public desktop client ID with a localhost redirect and delegated Calendars.Read access. Both read the primary calendar. Credentials use the operating system keyring. Without a usable system keyring, network connections last for the current session only.
 
 ## Assistant access
 
@@ -78,16 +78,17 @@ pnpm install --frozen-lockfile
 pnpm start
 ```
 
-The first build downloads and verifies both MiniLM Q8_0 search models, then caches them under `apps/desktop/.model-cache/`. The installer includes both models so desktop search works offline.
+Builds run without downloading model weights. Since 0.0.2, the app stores optional search models in the profile’s `models/` directory. When upgrading from a version that bundled MiniLM, select Download or Import once in Settings → Local models to restore semantic search. Keyword search remains available throughout.
 
 Run `pnpm run package` on each target OS to build the Linux AppImage, macOS DMG or Windows installer. The macOS app has an ad hoc signature and lacks Apple notarization. The Windows and Linux packages are unsigned.
 
 ## Workspace
 
-Meetclerk runs on Tauri 2 and Rust. The TypeScript frontend built with React and Astryx lives in `apps/desktop/src`. The Tauri shell in `apps/desktop/src-tauri` handles windows, the tray, shortcuts, native playback, local models and semantic search.
+Meetclerk runs on Tauri 2 and Rust. The TypeScript frontend built with React and Astryx lives in `apps/desktop/src`. The Tauri shell in `apps/desktop/src-tauri` handles windows, the tray, shortcuts, system dialogs, notifications and the command bridge.
 
 | Rust package | Responsibility |
 | --- | --- |
+| `crates/app` | Tauri-independent recording and meeting workflows, local models, playback, export and semantic search |
 | `crates/audio` | Native input capture, stereo WAV writing and recovery |
 | `crates/core` | SQLite library, draft retention and the stdio MCP server |
 | `crates/calendar` | iCalendar, Webcal, Google and Microsoft calendars |
@@ -107,7 +108,7 @@ Run `pnpm typecheck` to check the UI and Node tooling separately. The desktop wo
 
 ## Verification
 
-Run the workspace tests from the root. The test command prepares the models and workers for the Tauri tests. The Linux audio test also needs Cargo on PATH, PipeWire, pipewire-pulse, WirePlumber and PulseAudio utilities.
+Run the workspace tests from the root. The default tests run without model weights. To exercise multilingual search and model switching, point `MEETCLERK_TEST_MODELS` at a directory containing the catalog files `minilm.gguf` and `multi.gguf`, then run `cargo test -p meetclerk-app -- --ignored`. The Linux audio test also needs Cargo on PATH, PipeWire, pipewire-pulse, WirePlumber and PulseAudio utilities.
 
 ```sh
 pnpm typecheck

@@ -20,12 +20,7 @@ pub fn show(app: &AppHandle) {
 }
 fn record(app: &AppHandle) {
     show(app);
-    if app
-        .state::<Desktop>()
-        .active
-        .try_lock()
-        .is_some_and(|s| s.is_none())
-    {
+    if app.state::<Desktop>().app.idle() {
         let _ = app.emit("update", "shortcut");
     }
 }
@@ -50,10 +45,10 @@ pub fn shortcut(app: &AppHandle, key: &str) -> Result<()> {
 }
 pub fn change(app: &AppHandle, key: &str) -> Result<()> {
     let state = app.state::<Desktop>();
-    let old = state.library.lock().settings()?;
+    let old = state.app.settings()?;
     let previous = old["shortcut"].as_str().unwrap_or(DEFAULT);
     shortcut(app, key)?;
-    if let Err(e) = state.library.lock().configure(json!({"shortcut":key})) {
+    if let Err(e) = state.app.configure(json!({"shortcut":key})) {
         if previous != key {
             let _ = app.global_shortcut().unregister(key);
         }
@@ -95,7 +90,7 @@ pub fn tray(app: &AppHandle, status: Option<&str>) -> Result<()> {
     Ok(())
 }
 pub fn install(app: &AppHandle) -> Result<()> {
-    let settings = app.state::<Desktop>().library.lock().settings()?;
+    let settings = app.state::<Desktop>().app.settings()?;
     let _ = shortcut(app, settings["shortcut"].as_str().unwrap_or(DEFAULT));
     TrayIconBuilder::with_id("recorder")
         .menu(&menu(app, None)?)
@@ -110,12 +105,7 @@ pub fn install(app: &AppHandle) -> Result<()> {
             "open" => show(app),
             "record" => record(app),
             "quit" => {
-                if app
-                    .state::<Desktop>()
-                    .active
-                    .try_lock()
-                    .is_some_and(|s| s.is_none())
-                {
+                if app.state::<Desktop>().app.idle() {
                     app.exit(0);
                 } else {
                     show(app);

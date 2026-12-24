@@ -9,6 +9,7 @@ import {
   Trash2,
   type LucideIcon,
 } from 'lucide-react'
+import { downloadSize } from '../../shared/format'
 import type { AppState, ModelKind, Run } from '../../shared/types'
 import { Button } from '../../components/Button'
 import { Setting } from '../../components/Setting'
@@ -22,7 +23,7 @@ type ModelsProps = {
 const modelControls: [ModelKind, string, LucideIcon][] = [
   ['transcriber', 'Transcription', AudioLines],
   ['summarizer', 'Summary', BrainCircuit],
-  ['embedder', 'Semantic search', Search],
+  ['embedder', 'Search', Search],
 ]
 
 export function Models({ data: { models, settings, free, memory }, run, setup = false }: ModelsProps) {
@@ -36,7 +37,7 @@ export function Models({ data: { models, settings, free, memory }, run, setup = 
     const choices = models.filter((m) => m.kind === kind)
     const model = choices.find((m) => m.id === settings[kind]) ?? choices[0]
     if (!model) return null
-    const description = model.builtIn
+    const status = model.builtIn
       ? model.description || 'Pull key lines from the transcript'
       : model.license +
         ' license · ' +
@@ -45,13 +46,25 @@ export function Models({ data: { models, settings, free, memory }, run, setup = 
           : model.progress != null
             ? Math.round(model.progress * 100) + '% downloaded'
             : 'Download required')
+    let description = status
+    if (kind === 'embedder' && !model.builtIn) {
+      description = (model.installed ? 'Semantic search' : 'Keywords active') + ' · ' + status
+      if (setup && !model.installed && model.progress == null) description = model.description || status
+    }
     const selector = (
       <Selector
         size={setup ? 'lg' : 'md'}
         label={label}
         isLabelHidden={!setup}
-        width={setup ? undefined : 192}
-        options={choices.map((m) => ({ value: m.id, label: m.name + ' · ' + m.size }))}
+        width={setup ? undefined : 212}
+        options={choices.map((m) => ({
+          value: m.id,
+          label: m.bytes
+            ? m.name + ' · ' + downloadSize(m.bytes)
+            : setup
+              ? m.name + ' · Built in'
+              : m.name,
+        }))}
         value={model.id}
         onChange={(v) => run('configure', { [kind]: v })}
       />

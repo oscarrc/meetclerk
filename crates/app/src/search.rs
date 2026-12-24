@@ -33,14 +33,17 @@ impl Search {
     pub fn related(
         &mut self,
         dir: &Path,
-        resources: &Path,
+        models: &models::Models,
         id: &str,
         q: &str,
     ) -> Result<Vec<Value>> {
+        let Some(path) = models.embedding(id)? else {
+            self.model = None;
+            return Ok(vec![]);
+        };
         let m = models::lookup(id)?;
         let hash = m["sha256"].as_str().context("missing model")?;
         let threshold = m["threshold"].as_f64().context("invalid embedder")? as f32;
-        let path = resources.join("models").join(m["file"].as_str().unwrap());
         if self.model.as_ref().is_none_or(|(key, _)| key != hash) {
             self.model = None;
             models::verify(&path, m)?;
@@ -131,29 +134,55 @@ impl Search {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn multilingual_search_and_model_switch() -> Result<()> {
-        let temp = tempfile::tempdir()?;
-        let lib = meetclerk_core::Library::open(temp.path())?;
-        let meeting = lib.begin(json!({"title":"Planning"}))?;
-        lib.update(meeting["id"].as_str().unwrap(),json!({"pending":false,"status":"Ready","summary":"Decidimos aplazar el lanzamiento del producto hasta septiembre."}))?;
-        let mut search = Search::default();
-        let resources = std::env::current_exe()?
-            .parent()
-            .unwrap()
-            .parent()
-            .unwrap()
-            .to_owned();
-        for (model, query) in [
-            ("multilingual", "product release delay"),
-            ("english", "Planning"),
-        ] {
-            let hits = search.related(temp.path(), &resources, model, query)?;
-            assert!(hits.iter().any(|r| r["id"] == meeting["id"]));
+impl crate::Application {
+    pub fn search(&self, q: &str) -> Result<Value> {
+        if !q.chars().any(char::is_alphanumeric) {
+            return Ok(json!([]));
         }
-        Ok(())
+        let meetings = self.library.lock().list(q)?;
+        let mut hits = vec![];
+        let lower = q.to_lowercase();
+        for m in meetings
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| m["status"] != "Recording")
+        {
+            let start = m["segments"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|s| {
+                    s["text"]
+                        .as_str()
+                        .unwrap_or("")
+                        .to_lowercase()
+                        .contains(&lower)
+                })
+                .map(|s| &s["start"]);
+            hits.push(json!({"id":m["id"],"start":start}));
+        }
+        if q.chars().count() >= 3 {
+            // Keyword hits should stay available during a long background reindex.
+            let Some(mut search) = self
+                .search
+                .try_lock_for(std::time::Duration::from_millis(300))
+            else {
+                return Ok(json!(hits));
+            };
+            if let Ok(related) = search.related(
+                &self.dir,
+                &self.models,
+                self.settings()?["embedder"].as_str().unwrap_or("keyword"),
+                q,
+            ) {
+                for row in related {
+                    if !hits.iter().any(|h| h["id"] == row["id"]) {
+                        hits.push(row);
+                    }
+                }
+            }
+        }
+        Ok(json!(hits))
     }
 }
