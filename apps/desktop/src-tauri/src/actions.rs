@@ -41,8 +41,15 @@ pub fn dispatch(app: &AppHandle, action: &str, args: Value) -> Result<Value> {
     let d = &desktop.app;
     let id = args[0].as_str().unwrap_or("");
     let second = args[1].as_str().unwrap_or("");
+    let _guard = match action {
+        "begin" | "retry" | "resolveDraft" | "download" | "importModel" => {
+            Some(desktop.updates.allow_work()?)
+        }
+        _ => None,
+    };
     match action {
         "state" => return snapshot(app, &desktop),
+        "installUpdate" => return desktop.updates.install(app, d),
         "configure" => d.configure(args[0].clone())?,
         "changeShortcut" => shell::change(app, id)?,
         "captureShortcut" => *desktop.listening.lock() = args[0] == true,

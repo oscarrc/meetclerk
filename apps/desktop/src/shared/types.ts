@@ -3,6 +3,7 @@ export interface CaptureEvent {
   warning?: string
   levels?: WaveSample
 }
+export type UpdateProgress = { received: number; total: number | null } | { verifying: true }
 export type PlaybackAction = 'play' | 'pause' | 'seek' | 'status'
 export type PlayerCommand = (command: PlaybackAction, seconds?: number) => Promise<void>
 export interface PlaybackState {
@@ -97,6 +98,9 @@ export type ExportFormat = 'md' | 'summary' | 'txt' | 'notes' | 'wav'
 export type MeetingEdit = Partial<Pick<Meeting, 'title' | 'summary' | 'notes' | 'private'>>
 export interface CommandArgs {
   state: []
+  checkUpdate: []
+  downloadUpdate: []
+  installUpdate: []
   configure: [patch: Partial<Settings>]
   changeShortcut: [key: string]
   captureShortcut: [listening: boolean]
@@ -129,6 +133,7 @@ export interface CommandArgs {
   notify: [body: string]
 }
 interface Results {
+  checkUpdate: { current: string; available: string | null; ready: boolean }
   addSource: boolean
   state: AppState
   begin: Omit<Meeting, 'excerpt'>

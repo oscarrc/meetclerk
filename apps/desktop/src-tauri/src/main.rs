@@ -1,6 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod actions;
 mod shell;
+mod updates;
 
 use anyhow::{Context, Result};
 use meetclerk_app::Application;
@@ -14,10 +15,16 @@ struct Desktop {
     size: Mutex<Option<PhysicalSize<u32>>>,
     listening: Mutex<bool>,
     clipboard: Mutex<Option<arboard::Clipboard>>,
+    updates: updates::Updates,
 }
 
 #[tauri::command]
 async fn meet(app: AppHandle, action: String, args: Value) -> Result<Value, String> {
+    if matches!(action.as_str(), "checkUpdate" | "downloadUpdate") {
+        return updates::request(&app, &action)
+            .await
+            .map_err(|e| e.to_string());
+    }
     tauri::async_runtime::spawn_blocking(move || {
         actions::dispatch(&app, &action, args).map_err(|e| format!("{e:#}"))
     })
@@ -47,6 +54,7 @@ fn main() -> Result<()> {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![meet])
         .setup(move |app| {
             let service = Application::open(&dir, &app.path().resource_dir()?.join("workers"))?;
@@ -56,6 +64,7 @@ fn main() -> Result<()> {
                 size: Mutex::default(),
                 listening: Mutex::default(),
                 clipboard: Mutex::default(),
+                updates: updates::Updates::default(),
             });
             shell::install(app.handle())?;
             let handle = app.handle().clone();

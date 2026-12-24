@@ -53,6 +53,7 @@ jobs:
           name: Meetclerk-${{ runner.os == 'macOS' && 'macOS-arm64' || format('{0}-x64', runner.os) }}
           path: |
             release/*.dmg
+            release/*.app.tar.gz
             release/*.AppImage
             release/*.exe
           if-no-files-found: error
@@ -67,10 +68,11 @@ jobs:
       contents: write
       actions: read
     env:
-      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Collect the three installers for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" --pattern 'Meetclerk-*'
           version=${GITHUB_REF_NAME#v}
@@ -78,7 +80,34 @@ jobs:
           mv "Meetclerk-Linux-x64/Meetclerk-$version.AppImage" "release/Meetclerk-$version-Linux-x64.AppImage"
           mv "Meetclerk-Windows-x64/Meetclerk_${version}_x64-setup.exe" "release/Meetclerk-$version-Windows-x64.exe"
           mv "Meetclerk-macOS-arm64/Meetclerk_${version}_aarch64.dmg" "release/Meetclerk-$version-macOS-arm64.dmg"
-      - name: Publish the release with all three installers
+          mv Meetclerk-macOS-arm64/Meetclerk.app.tar.gz "release/Meetclerk-$version-macOS-arm64.app.tar.gz"
+      - name: Install the Tauri signer
+        run: npm install --prefix "$RUNNER_TEMP/signer" --ignore-scripts @tauri-apps/cli@2.13.1
+      - name: Sign each update and build the updater manifest
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        working-directory: release
+        run: |
+          set -euo pipefail
+          : "${TAURI_SIGNING_PRIVATE_KEY:?Missing updater signing key}"
+          version=${GITHUB_REF_NAME#v}
+          base="https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME"
+          sign() {
+            local file="Meetclerk-$version-$2"
+            "$RUNNER_TEMP/signer/node_modules/.bin/tauri" signer sign --app-version "$version" "$file"
+            test -s "$file.sig"
+            jq -n --arg platform "$1" --arg url "$base/$file" --rawfile signature "$file.sig" \
+              '{($platform): {url: $url, signature: ($signature | rtrimstr("\n"))}}' >> "$RUNNER_TEMP/platforms.json"
+            rm "$file.sig"
+          }
+          sign linux-x86_64 Linux-x64.AppImage
+          sign windows-x86_64 Windows-x64.exe
+          sign darwin-aarch64 macOS-arm64.app.tar.gz
+          jq -s --arg version "$version" '{version: $version, platforms: add}' "$RUNNER_TEMP/platforms.json" > latest.json
+      - name: Publish the installers and signed updates
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" release/* --verify-tag \
             --title "Meetclerk $GITHUB_REF_NAME" --generate-notes

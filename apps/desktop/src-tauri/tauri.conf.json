@@ -1,6 +1,6 @@
 {
   "productName": "Meetclerk",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "identifier": "app.meetclerk.desktop",
   "build": {
     "frontendDist": "../dist"
@@ -29,6 +29,13 @@
           ]
         }
       ]
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk0NEMzODY2QjQ0NjBCNzMKUldSekMwYTBaamhNbEYyZ2U5Q2dMM0l5ZTIrUlJMLzZhblNPcUV0UUc3MC9IQy9SSTNCYVBRekUK",
+      "requireSignedVersion": true,
+      "endpoints": ["https://github.com/oscarrc/meetclerk/releases/latest/download/latest.json"]
     }
   },
   "bundle": {

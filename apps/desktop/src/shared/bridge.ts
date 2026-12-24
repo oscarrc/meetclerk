@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import type { Action, CaptureEvent, CommandArgs, Result } from './types'
+import type { Action, CaptureEvent, CommandArgs, Result, UpdateProgress } from './types'
 
 async function channel<T>(name: string) {
   const handlers = new Set<(payload: T) => void>()
@@ -16,6 +16,7 @@ async function channel<T>(name: string) {
 }
 
 export const onUpdate = await channel<'shortcut' | 'quit' | null>('update')
+export const onUpdateProgress = await channel<UpdateProgress>('update-progress')
 export async function call<K extends Action>(action: K, ...args: CommandArgs[K]): Promise<Result<K>> {
   try {
     return await invoke<Result<K>>('meet', { action, args })

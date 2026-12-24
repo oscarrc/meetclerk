@@ -4,7 +4,8 @@
   grid-template-columns: 224px 1fr;
 }
 .shell > aside {
-  padding: 30px 16px 24px;
+  padding: 30px 16px 16px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -75,11 +76,101 @@ aside .brand {
 .shell > aside > nav button[aria-current] {
   font-weight: 610;
 }
-.local {
+.sidebar-downloads {
   margin-top: auto;
-  color: var(--muted);
-  padding: 0 10px;
+  padding-top: 16px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   font-size: 12px;
+}
+.sidebar-downloads button {
+  width: 100%;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.sidebar-downloads button:enabled:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.model-transfers {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0 18px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.model-transfers button {
+  padding: 7px 10px;
+  gap: 7px;
+  font-weight: 560;
+}
+.model-transfers button:focus-visible {
+  outline-offset: -2px;
+}
+.model-transfers .transfer {
+  margin: 11px 10px 0;
+}
+.transfer .line {
+  gap: 5px;
+  font-weight: 490;
+}
+.transfer small {
+  font-weight: 420;
+}
+.transfer-track {
+  margin-top: 6px;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 15%, var(--paper));
+  overflow: hidden;
+}
+.transfer-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transition: transform 150ms ease-out;
+}
+.transfer-track:not([aria-valuenow]) > div {
+  width: 35%;
+  animation: transfer-wait 1.2s ease-in-out infinite alternate;
+}
+@keyframes transfer-wait {
+  to {
+    transform: translateX(186%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .transfer-track > div {
+    animation: none !important;
+    transition: none;
+  }
+}
+.sidebar-downloads .update-status {
+  min-height: 36px;
+  padding: 9px 10px;
+  gap: 7px;
+  color: var(--muted);
+}
+.update-status .transfer {
+  color: var(--ink);
+}
+.update-status svg {
+  flex: none;
+}
+.sidebar-downloads .update-action:enabled {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 560;
+  justify-content: center;
+}
+.sidebar-downloads .update-action:enabled:hover {
+  background: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  color: var(--paper);
 }
 .shell > main {
   min-width: 0;
@@ -235,6 +326,16 @@ time {
 @media (max-width: 950px) {
   .shell {
     grid-template-columns: 190px 1fr;
+  }
+  .model-transfers button svg:first-child {
+    display: none;
+  }
+  .model-transfers .transfer {
+    margin-top: 8px;
+  }
+  .model-transfers {
+    padding-bottom: 12px;
+    margin-bottom: 6px;
   }
   .content {
     padding: 32px;

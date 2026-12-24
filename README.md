@@ -29,6 +29,12 @@ On Linux, mark the AppImage executable before opening it. Debian and Ubuntu prov
 
 **Beta status** · Linux has been tested with virtual audio devices. The Windows and macOS packages still need hands-on audio and permission checks. See the [verification checklist](tasks.md) before relying on Meetclerk for an important call.
 
+### Updates and downloads
+
+Install version 0.0.3 manually if you are upgrading from 0.0.2 or earlier. From 0.0.3 onward, Meetclerk checks GitHub for updates when the library opens and every six hours. Click **Up to date** at the bottom of the sidebar to check again. Model downloads appear just above it with a progress bar for each model.
+
+Click **Update to v…** to download and verify the signed update. Meetclerk installs it and restarts. If a meeting or settings panel is open, a recording or processing job is active, or models are downloading, finish that work and click **Restart to update**. On Linux, run the AppImage from a writable location. On macOS, move Meetclerk into Applications before updating.
+
 ## From calendar to conversation
 
 | Start from your calendar | Return to a meeting |
@@ -125,5 +131,7 @@ The audio harness uses a private PipeWire server with virtual microphone and sys
 Match the desktop version to the tag, then push a new tag such as `v0.0.2`. The [desktop workflow](.github/workflows/desktop.yml) builds Linux, Windows and macOS installers and publishes a GitHub release once all three builds pass. Tags with a suffix are for packaging only. A suffix such as `-macos.1` runs only the macOS build.
 
 After publication, the [Astro website](apps/web/README.md) deploys from `main` with the latest full release’s tag and installer URLs. The live site stays unchanged during packaging. Merges to `main` do not trigger a build.
+
+The release job signs the AppImage, Windows installer and macOS app archive with the `TAURI_SIGNING_PRIVATE_KEY` Actions secret. It publishes the version-bound signatures and URLs in `latest.json`. The app verifies packages with the public key in the Tauri configuration. Keep a private backup of the signing key outside Git. The DMG remains the macOS download for manual installation.
 
 See the [product requirements](PRD.md) for the original scope. To report a problem, [open an issue](https://github.com/oscarrc/meetclerk/issues) with your OS, app version and steps to reproduce it. Please leave out private recordings, transcripts, calendar URLs and access tokens.

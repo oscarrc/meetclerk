@@ -15,6 +15,7 @@ import { Month } from './Month'
 import { RecordingList } from './RecordingList'
 import { TimelineRail } from './TimelineRail'
 import { useLibraryNavigation } from './useLibraryNavigation'
+import { useAppUpdate } from './useAppUpdate'
 
 interface LibraryProps {
   data: AppState
@@ -72,6 +73,15 @@ export function Library({ data, run, fail, test, error, clearError }: LibraryPro
     : history.filter((item) => 'status' in item || item.end <= now)
 
   const controls = <RecorderControls recorder={rec} />
+  const update = useAppUpdate(
+    rec.busy ? 'Finish recording first'
+      : detail ? 'Close the meeting first'
+      : settings ? 'Close settings first'
+      : data.models.some((m) => m.progress != null) ? 'Waiting for models'
+      : meetings.some((m) => m.status === 'Processing') ? 'Waiting for processing'
+      : '',
+    fail,
+  )
   if (rec.compact) return controls
   return (
     <div className="shell">
@@ -96,6 +106,7 @@ export function Library({ data, run, fail, test, error, clearError }: LibraryPro
         active={current || event ? undefined : page}
         meetings={meetings}
         models={data.models}
+        update={update}
         embedder={data.settings.embedder}
       />
       <main ref={main}>

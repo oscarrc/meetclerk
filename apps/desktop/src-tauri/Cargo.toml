@@ -1,6 +1,6 @@
 [package]
 name = "meetclerk"
-version = "0.0.2"
+version = "0.0.3"
 edition = "2021"
 build = "build.rs"
 
@@ -13,6 +13,7 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2.14.1"
 arboard = {version="3", default-features=false}
 open = "5"
 anyhow = "1"

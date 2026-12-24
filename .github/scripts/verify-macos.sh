@@ -18,6 +18,9 @@ for worker in meetclerk-mcp meetclerk-transcribe; do
   codesign --verify --strict --verbose=2 "$binary"
 done
 
+# Update the installed app bundle directly, without mounting a DMG on the user's Mac.
+COPYFILE_DISABLE=1 tar -czf release/Meetclerk.app.tar.gz -C "$RUNNER_TEMP" Meetclerk.app
+
 log="$RUNNER_TEMP/meetclerk.log"
 touch "$log"
 open -n --stderr "$log" --stdout "$RUNNER_TEMP/meetclerk.stdout" "$app" --args "--user-data-dir=$profile"
