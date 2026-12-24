@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       recover_run:
-        description: Failed tag run ID to finish with macOS 26 and its existing Windows and Linux builds
+        description: Failed tag run ID with successful Windows and Linux builds
         type: string
         required: true
 
@@ -34,7 +34,7 @@ jobs:
           set -euo pipefail
           tag=$GITHUB_REF_NAME
           commit=$GITHUB_SHA
-          runners='["windows-2022","macos-15","ubuntu-24.04"]'
+          runners='["macos-26"]'
           if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
             [[ $RECOVER_RUN =~ ^[0-9]+$ ]] || { echo "::error::Enter the numeric run ID"; exit 1; }
             api="repos/$GITHUB_REPOSITORY"
@@ -51,9 +51,8 @@ jobs:
               jq -e '[.artifacts[] | select(.expired == false) | .name] |
                 contains(["Meetclerk-Linux-x64", "Meetclerk-Windows-x64"])' ||
               { echo "::error::Missing or expired Linux or Windows installer"; exit 1; }
-            runners='["macos-26"]'
-          elif [[ $tag == *-macos.* ]]; then
-            runners='["macos-15"]'
+          elif [[ $tag != *-macos.* ]]; then
+            runners='["windows-2022","macos-26","ubuntu-24.04"]'
           fi
           printf 'tag=%s\ncommit=%s\nrunners=%s\n' "$tag" "$commit" "$runners" >> "$GITHUB_OUTPUT"
 
