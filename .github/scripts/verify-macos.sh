@@ -12,6 +12,7 @@ hdiutil detach "$volume"
 
 test -s "$app/Contents/_CodeSignature/CodeResources"
 codesign --verify --deep --strict --verbose=2 "$app"
+test -s "$app/Contents/Resources/workers/ggml-silero-v6.2.0.bin"
 for worker in meetclerk-mcp meetclerk-transcribe meetclerk-speakers; do
   binary="$app/Contents/Resources/workers/$worker"
   test -x "$binary"

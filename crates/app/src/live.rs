@@ -14,6 +14,7 @@ use std::{
 #[derive(Default)]
 pub struct Prefix {
     pub frames: u64,
+    pub language: Option<String>,
     pub segments: Vec<Value>,
 }
 
@@ -139,6 +140,7 @@ fn stream(
         let committed = through > s.prefix.frames;
         if committed {
             s.prefix.frames = through;
+            s.prefix.language = response["language"].as_str().map(str::to_owned);
             s.prefix.segments.extend(segments.iter().cloned());
         }
         drop(s);
@@ -159,7 +161,7 @@ mod tests {
 
     #[test]
     fn only_a_finished_matching_recording_can_resume_once() {
-        let settings = json!({"language":"en","transcriber":"tiny"});
+        let settings = json!({"language":"auto","transcriber":"tiny"});
         let session = Live {
             id: "a".into(),
             settings: settings.clone(),
@@ -167,6 +169,7 @@ mod tests {
         };
         session.state.lock().prefix = Prefix {
             frames: 16000,
+            language: Some("en".into()),
             segments: vec![json!({"text":"First"})],
         };
         assert_eq!(session.prefix(&settings).frames, 0);
@@ -179,12 +182,13 @@ mod tests {
         );
         assert_eq!(
             session
-                .prefix(&json!({"language":"en","transcriber":"base"}))
+                .prefix(&json!({"language":"auto","transcriber":"base"}))
                 .frames,
             0
         );
         let prefix = session.prefix(&settings);
         assert_eq!(prefix.frames, 16000);
+        assert_eq!(prefix.language.as_deref(), Some("en"));
         assert_eq!(prefix.segments[0]["text"], "First");
         assert_eq!(session.prefix(&settings).frames, 0);
     }

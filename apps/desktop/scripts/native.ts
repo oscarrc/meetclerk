@@ -39,6 +39,8 @@ run(
   ...(release ? ['--release'] : []),
 )
 fs.mkdirSync(workers, { recursive: true })
+const vad = 'ggml-silero-v6.2.0.bin'
+fs.copyFileSync(path.join(root, 'crates/transcribe/models', vad), path.join(workers, vad))
 for (const name of ['meetclerk-transcribe', 'meetclerk-speakers', 'meetclerk-mcp']) {
   fs.copyFileSync(path.join(target, name + suffix), path.join(workers, name + suffix))
 }

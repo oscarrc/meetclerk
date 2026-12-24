@@ -132,7 +132,13 @@ pub fn process(
     let output = Command::new(worker)
         .arg(speech)
         .arg(wav)
-        .arg(settings["language"].as_str().unwrap_or("auto"))
+        .arg(
+            prefix
+                .language
+                .as_deref()
+                .or_else(|| settings["language"].as_str())
+                .unwrap_or("auto"),
+        )
         .arg(prefix.frames.to_string())
         .output()
         .context("Cannot start transcription worker")?;
