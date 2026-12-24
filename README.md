@@ -77,7 +77,7 @@ pnpm start
 
 The first build downloads and verifies both MiniLM Q8_0 search models, then caches them under `apps/desktop/.model-cache/`. The installer includes both models so desktop search works offline.
 
-Run `pnpm run package` on each target OS to build the Linux AppImage, macOS DMG or Windows installer. The installers produced by this workflow are unsigned.
+Run `pnpm run package` on each target OS to build the Linux AppImage, macOS DMG or Windows installer. The macOS app has an ad hoc signature and lacks Apple notarization. The Windows and Linux packages are unsigned.
 
 ## Workspace
 

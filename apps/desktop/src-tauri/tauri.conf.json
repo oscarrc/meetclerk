@@ -50,7 +50,8 @@
     },
     "category": "Productivity",
     "macOS": {
-      "minimumSystemVersion": "14.6"
+      "minimumSystemVersion": "14.6",
+      "signingIdentity": "-"
     }
   }
 }

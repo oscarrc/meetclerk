@@ -53,6 +53,36 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.6'
           NO_STRIP: 'true'
+      - name: Verify the installed macOS app and launch it
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          volume="$RUNNER_TEMP/volume"
+          app="$RUNNER_TEMP/Meetclerk.app"
+          profile="$RUNNER_TEMP/test-profile"
+          mkdir "$volume"
+          hdiutil verify release/*.dmg
+          hdiutil attach -readonly -nobrowse -mountpoint "$volume" release/*.dmg
+          ditto "$volume/Meetclerk.app" "$app"
+          hdiutil detach "$volume"
+
+          test -s "$app/Contents/_CodeSignature/CodeResources"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          for worker in meetclerk-mcp meetclerk-transcribe; do
+            binary="$app/Contents/Resources/workers/$worker"
+            test -x "$binary"
+            codesign --verify --strict --verbose=2 "$binary"
+          done
+
+          open -n "$app" --args "--user-data-dir=$profile"
+          for attempt in {1..30}; do
+            if test -s "$profile/library.sqlite"; then break; fi
+            sleep 1
+          done
+          test -s "$profile/library.sqlite"
+          sleep 5
+          pid=$(pgrep -f "user-data-dir=$profile")
+          kill "$pid"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Meetclerk-${{ matrix.name }}
